@@ -126,6 +126,7 @@ function OfficeMessagePanel({
         cohort,
         room: activeRoom,
         author_id: sessionHandle,
+        author_type: isElevated ? 'mentor' : 'challenger',
         content: input.trim(),
       }),
     }).catch(() => null);
@@ -248,6 +249,7 @@ function OfficeMessagePanel({
             </div>
           )}
           {error && <p className="text-xs text-red-400">{error}</p>}
+          {sessionHandle && <p className="text-xs opacity-50 mb-1">Posting as {sessionHandle}{isElevated ? ' · 🎓 Mentor' : ' · Challenger'}</p>}
           <div className="flex gap-2">
             <input value={input} onChange={e => { setInput(e.target.value); setShowJoinGate(false); }}
               onKeyDown={e => e.key === 'Enter' && send()}
@@ -476,11 +478,11 @@ function NextActionPanel({
 
 // ── D15 Intro Button — owner only, Week 3, at 50% ────────────
 function D15IntroButton({
-  handle, internId, name, track, country, cohort, accent, border,
+  handle, internId, name, track, country, cohort, accent, border, isElevated = false,
 }: {
   handle: string; internId: string; name: string;
   track: string; country: string; cohort: string;
-  accent: string; border: string;
+  accent: string; border: string; isElevated?: boolean;
 }) {
   const storageKey = `d15_done_${handle}`;
   const [state, setState] = useState<'idle'|'loading'|'done'>(() => {
@@ -497,7 +499,7 @@ function D15IntroButton({
       fetch('/api/internship/office', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cohort, room: 'general', author_id: handle, content: msg }),
+        body: JSON.stringify({ cohort, room: 'general', author_id: handle, author_type: isElevated ? 'mentor' : 'challenger', content: msg }),
       }),
       fetch('/api/internship/progress', {
         method: 'POST',
@@ -758,6 +760,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
               country={data.country}
               cohort={data.cohort}
               accent={theme.accent}
+              isElevated={isTeam}
               border={theme.border}
             />
           )}
