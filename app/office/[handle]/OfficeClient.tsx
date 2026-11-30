@@ -410,13 +410,13 @@ function NextActionPanel({
         <p className="text-sm font-semibold mb-3">
           Week {week} — {weekName} · {daysLeft} days left
         </p>
-        {iconRow}
         <a href={`https://antcpu-ads.vercel.app/office/${handle}`}
           target="_blank" rel="noopener noreferrer"
           className="block text-center text-xs font-bold py-2 rounded transition-opacity hover:opacity-80"
           style={{ background: accent, color: '#000' }}>
           Share Your Office →
         </a>
+        {iconRow}
       </div>
     );
   }
@@ -435,7 +435,6 @@ function NextActionPanel({
         <p className="text-xs mb-3" style={{ color: subtext }}>
           Day {day} · {daysLeft} days left in the challenge
         </p>
-        {iconRow}
         {/* Week 1 checklist — shown when on week 1 with incomplete gates */}
         {week === 1 && progress < 25 && (
           <div className="mb-4 rounded-xl overflow-hidden" style={{ border: `1px solid ${accent}33` }}>
@@ -443,13 +442,20 @@ function NextActionPanel({
               <p className="text-xs font-bold" style={{ color: accent }}>📋 Week 1 — Explorer Checklist</p>
             </div>
             {[
-              { id: 'd1', pct: 5,  label: 'Register & Introduce Yourself' },
-              { id: 'd2', pct: 10, label: 'Complete Your Profile' },
-              { id: 'd3', pct: 15, label: 'Explore the Arena' },
-              { id: 'd4', pct: 20, label: 'First Action in the Arena' },
-              { id: 'd5', pct: 22, label: 'First Submission' },
-              { id: 'd6', pct: 24, label: 'Give Peer Feedback' },
-              { id: 'd7', pct: 25, label: 'Week 1 Reflection' },
+              { id: 'd1', pct: 5,  label: 'Register & Introduce Yourself',
+                url: 'https://antcpu.io/apply/', urlMarketing: 'https://antcpu.io/apply/' },
+              { id: 'd2', pct: 10, label: 'Complete Your Profile',
+                url: 'https://antcpu.io/dashboard/', urlMarketing: 'https://antcpu.io/dashboard/' },
+              { id: 'd3', pct: 15, label: 'Explore the Arena',
+                url: 'https://github.com/ANTCPU/ads', urlMarketing: 'https://antcpu.cloud/' },
+              { id: 'd4', pct: 20, label: 'First Action in the Arena',
+                url: 'https://antcpu.cloud/', urlMarketing: 'https://antcpu.cloud/' },
+              { id: 'd5', pct: 22, label: 'First Submission',
+                url: 'https://antcpu.io/dev/', urlMarketing: 'https://antcpu.io/marketing/' },
+              { id: 'd6', pct: 24, label: 'Give Peer Feedback',
+                url: 'https://antcpu.io/community/', urlMarketing: 'https://antcpu.io/community/' },
+              { id: 'd7', pct: 25, label: 'Week 1 Reflection',
+                url: 'https://antcpu.io/dev/', urlMarketing: 'https://antcpu.io/marketing/' },
             ].map(g => {
               const done = completedGates.includes(g.id);
               const isNext = !done && !completedGates.includes(g.id) && g.id === nextGate?.id;
@@ -461,12 +467,21 @@ function NextActionPanel({
                     {done ? '✅' : isNext ? '⚡' : '○'}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold truncate"
-                      style={{ color: done ? accent : isNext ? '#fff' : '#666' }}>
-                      {g.label}
-                    </p>
+                    {!done && (g.url || g.urlMarketing) ? (
+                      <a
+                        href={track === 'marketing' && g.urlMarketing ? g.urlMarketing : g.url}
+                        target="_blank" rel="noopener noreferrer"
+                        className="text-xs font-semibold truncate block"
+                        style={{ color: isNext ? '#fff' : '#666', textDecoration: 'none' }}>
+                        {g.label} →
+                      </a>
+                    ) : (
+                      <p className="text-xs font-semibold truncate"
+                        style={{ color: done ? accent : isNext ? '#fff' : '#666' }}>
+                        {g.label}
+                      </p>
+                    )}
                   </div>
-
                 </div>
               );
             })}
@@ -489,6 +504,7 @@ function NextActionPanel({
           style={{ background: accent, color: '#000' }}>
           {nextGate ? `Start ${nextGate.id.toUpperCase()} →` : 'Go to Workspace →'}
         </a>
+        {iconRow}
       </div>
     );
   }
@@ -955,13 +971,25 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
 
 
           {/* ── Bio ── */}
-          {data.bio && (
+          {data.bio ? (
             <div
               className="rounded-xl p-5 mb-6 text-sm leading-relaxed"
               style={{ border: `1px solid ${theme.border}`, color: theme.subtext }}
             >
               {data.bio}
             </div>
+          ) : isOwner && !isTeam && (
+            <a
+              href="https://antcpu.io/dashboard/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-xl p-5 mb-6 text-sm flex items-center justify-between"
+              style={{ border: `1px dashed ${theme.border}`, color: theme.subtext,
+                textDecoration: 'none', display: 'flex' }}
+            >
+              <span>✏️ Add your bio — tell the community who you are and what you're building.</span>
+              <span style={{ color: theme.accent, marginLeft: '0.75rem', flexShrink: 0 }}>Add bio →</span>
+            </a>
           )}
 
           {/* ── Dev extras ── */}
