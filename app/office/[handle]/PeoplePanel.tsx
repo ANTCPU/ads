@@ -80,7 +80,11 @@ function InlineDmThread({
   }, [myInternId, person.intern_id]);
 
   async function send() {
-    if (!input.trim() || sending || !myInternId) return;
+    if (!input.trim() || sending) return;
+    if (!myInternId) {
+      setErr('Join the challenge to send messages → antcpu.io');
+      return;
+    }
     setSending(true);
     setErr('');
     const res = await fetch('/api/internship/messages', {
@@ -158,13 +162,14 @@ function InlineDmThread({
       }}>
         <input
           value={input}
-          onChange={e => setInput(e.target.value)}
+          onChange={e => { setInput(e.target.value); if (err) setErr(''); }}
           onKeyDown={e => e.key === 'Enter' && send()}
-          placeholder={`Message ${person.name}...`}
+          placeholder={myInternId ? `Message ${person.name}...` : 'Join to message →'}
           style={{
             flex: 1, fontSize: '0.75rem',
             background: 'transparent', border: 'none',
             color: '#ccc', outline: 'none',
+            opacity: myInternId ? 1 : 0.5,
           }}
         />
         {sent && <span style={{ fontSize: '0.7rem', color: '#22c55e', alignSelf: 'center' }}>✓</span>}
