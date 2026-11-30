@@ -188,6 +188,15 @@ export default function ArenaFooter({
             { label: 'PiPioneersX',        href: '/arena/pipioneers' },
           ])}
 
+          {col('Agents', [
+            { label: '🤖 Agent Network', href: '/agents'          },
+            { label: '🦋 Aria — Review', href: '/agents/aria'     },
+            { label: '🔭 Scout — Rank',  href: '/agents/scout'    },
+            { label: '✉️ Herald — Nudge',href: '/agents/herald'   },
+            { label: '📊 Ledger — Stats',href: '/agents/ledger'   },
+            { label: '🤖 Mac — Campaign',href: '/agents/mac'      },
+          ])}
+
           {col('Company', [
             { label: 'antcpu.com',   href: 'https://antcpu.com'              },
             { label: 'antcpu.io',    href: 'https://antcpu.io'               },

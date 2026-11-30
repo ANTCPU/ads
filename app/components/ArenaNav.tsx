@@ -284,6 +284,7 @@ export default function ArenaNav({
       { label: 'Users',        icon: '👥', action: () => router.push('/dashboard/users') },
       { label: 'Ad Builder',   icon: '📢', action: () => router.push('/create-ad') },
       { label: 'Profile',      icon: '👤', action: () => router.push(`/profile/${encodeURIComponent(effectiveEmail)}`) },
+      { label: 'Agents',        icon: '🤖', action: () => router.push('/agents') },
     );
   }
 
@@ -295,7 +296,7 @@ export default function ArenaNav({
       { label: 'Ad Builder',   icon: '📢', action: () => router.push('/create-ad') },
       { label: 'Users',        icon: '👥', action: () => router.push('/dashboard/users') },
       { label: 'Leaderboard',  icon: '🏆', action: () => router.push('/dashboard/leaderboard') },
-      { label: 'Agents',       icon: '🤖', action: () => router.push('/dashboard/agents') },
+      { label: 'Agents',       icon: '🤖', action: () => router.push('/agents') },
       { label: 'Profile',      icon: '👤', action: () => router.push('/profile') },
     );
   }
@@ -307,6 +308,7 @@ export default function ArenaNav({
       { label: 'Ad Builder',  icon: '📢', action: () => router.push('/create-ad') },
       { label: 'Leaderboard', icon: '🏆', action: () => router.push('/dashboard/leaderboard') },
       { label: 'Profile',     icon: '👤', action: () => router.push(`/profile/${encodeURIComponent(effectiveEmail)}`) },
+      { label: 'Agents',       icon: '🤖', action: () => router.push('/agents') },
     );
     const slug    = effectiveBrand?.toLowerCase().trim();
     const matched = brands.find(b => b.slug === slug || b.label.toLowerCase() === slug);
@@ -324,6 +326,7 @@ export default function ArenaNav({
         { label: 'Challenge',   icon: '⚡', action: () => window.open('https://antcpu.io/challenge/', '_blank') },
         { label: 'Ad Builder',  icon: '📢', action: () => router.push('/create-ad') },
         { label: 'Leaderboard', icon: '🏆', action: () => router.push('/dashboard/leaderboard') },
+        { label: 'Agents',      icon: '🤖', action: () => router.push('/agents') },
       );
     } else {
       menuItems.push(
@@ -331,6 +334,7 @@ export default function ArenaNav({
         { label: 'The Arena',   icon: '🏟', action: () => router.push('/arena') },
         { label: 'Ad Builder',  icon: '📢', action: () => router.push('/create-ad') },
         { label: 'Leaderboard', icon: '🏆', action: () => router.push('/dashboard/leaderboard') },
+        { label: 'Agents',      icon: '🤖', action: () => router.push('/agents') },
         { label: 'Profile',     icon: '👤', action: () => router.push(`/profile/${encodeURIComponent(effectiveEmail)}`) },
       );
     }
