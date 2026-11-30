@@ -104,6 +104,10 @@ export default function ArenaNav({
   const [brandsOpen,   setBrandsOpen]   = useState(false);
   const [notifOpen,    setNotifOpen]    = useState(false);
   const [brandSearch,  setBrandSearch]  = useState('');
+  const [searchOpen,   setSearchOpen]   = useState(false);
+  const [searchQ,      setSearchQ]      = useState('');
+  const [searchRes,    setSearchRes]    = useState<any[]>([]);
+  const [searching,    setSearching]    = useState(false);
   const [lastVisited,  setLastVisited]  = useState<string[]>([]);
   const [isPrevAdmin,  setIsPrevAdmin]  = useState(false);
 
@@ -142,6 +146,23 @@ export default function ArenaNav({
     } catch {}
     setBrandsLoaded(true);
   }, [brandsLoaded]);
+
+  // ── Global search ────────────────────────────────────────────────────────
+  const runSearch = useCallback(async (q: string) => {
+    if (q.length < 2) { setSearchRes([]); return; }
+    setSearching(true);
+    try {
+      const res  = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=12`);
+      const data = await res.json();
+      setSearchRes(data.results || []);
+    } catch {}
+    setSearching(false);
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => runSearch(searchQ), 300);
+    return () => clearTimeout(t);
+  }, [searchQ, runSearch]);
 
   // ── Boot ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -389,6 +410,149 @@ export default function ArenaNav({
         </div>
       )}
 
+      {/* ── GLOBAL SEARCH OVERLAY ── */}
+      {searchOpen && (
+        <div
+          onClick={() => { setSearchOpen(false); setSearchQ(''); setSearchRes([]); }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)',
+            zIndex: 1200, backdropFilter: 'blur(6px)' }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{ position: 'fixed', top: '5vh', left: '50%', transform: 'translateX(-50%)',
+              width: '560px', maxWidth: '95vw', background: '#111',
+              border: '1px solid #222', borderRadius: '16px',
+              padding: '1.25rem', zIndex: 1201,
+              boxShadow: '0 24px 64px rgba(0,0,0,0.8)' }}
+          >
+            {/* Search input */}
+            <div style={{ position: 'relative', marginBottom: '0.75rem' }}>
+              <input
+                autoFocus
+                value={searchQ}
+                onChange={e => setSearchQ(e.target.value)}
+                placeholder="Search ads, brands, challengers…"
+                style={{ width: '100%', boxSizing: 'border-box',
+                  background: '#0a0a0a', border: '1px solid #333',
+                  borderRadius: '10px', padding: '0.75rem 2.5rem 0.75rem 1rem',
+                  color: '#fff', fontSize: '0.95rem', outline: 'none',
+                  fontFamily: 'system-ui, sans-serif' }}
+              />
+              {searchQ ? (
+                <button onClick={() => { setSearchQ(''); setSearchRes([]); }}
+                  style={{ position: 'absolute', right: '0.75rem', top: '50%',
+                    transform: 'translateY(-50%)', background: 'none', border: 'none',
+                    color: '#555', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
+              ) : (
+                <span style={{ position: 'absolute', right: '0.85rem', top: '50%',
+                  transform: 'translateY(-50%)', color: '#444', fontSize: '0.9rem',
+                  pointerEvents: 'none' }}>🔍</span>
+              )}
+            </div>
+
+            {/* Results */}
+            <div style={{ maxHeight: '55vh', overflowY: 'auto' }}>
+              {searching && (
+                <div style={{ color: '#444', fontSize: '0.82rem',
+                  padding: '1rem', textAlign: 'center' }}>Searching…</div>
+              )}
+              {!searching && searchQ.length >= 2 && searchRes.length === 0 && (
+                <div style={{ color: '#444', fontSize: '0.82rem',
+                  padding: '1rem', textAlign: 'center' }}>
+                  No results for "{searchQ}"
+                  {(effectiveRole === 'super' || effectiveRole === 'admin') && (
+                    <div style={{ marginTop: '0.5rem' }}>
+                      <button
+                        onClick={async () => {
+                          await fetch('/api/search/sync', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'x-admin-key': 'antcpu-agent-2026' },
+                            body: JSON.stringify({ scope: 'all' }),
+                          });
+                          runSearch(searchQ);
+                        }}
+                        style={{ fontSize: '0.72rem', color: '#f0883e',
+                          background: 'none', border: '1px solid #f0883e40',
+                          borderRadius: '6px', padding: '0.3rem 0.75rem',
+                          cursor: 'pointer', marginTop: '0.5rem' }}>
+                        ↻ Resync search index
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {!searching && searchRes.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                  {searchRes.map((r: any) => (
+                    <div key={r.id}
+                      onClick={() => { router.push(r.url); setSearchOpen(false); setSearchQ(''); setSearchRes([]); }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '0.75rem',
+                        padding: '0.65rem 0.85rem', borderRadius: '10px',
+                        background: '#0a0a0a', border: '1px solid #1a1a1a',
+                        cursor: 'pointer', transition: 'border-color 0.15s' }}
+                      onMouseEnter={e => (e.currentTarget.style.borderColor = '#f0883e40')}
+                      onMouseLeave={e => (e.currentTarget.style.borderColor = '#1a1a1a')}
+                    >
+                      <span style={{ fontSize: '1.1rem', flexShrink: 0 }}>
+                        {r.type === 'ad' ? '📢' : r.type === 'challenger' ? '⚡' : '🏷'}
+                      </span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 600, fontSize: '0.85rem',
+                          color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap' }}>{r.title}</div>
+                        <div style={{ fontSize: '0.7rem', color: '#555',
+                          overflow: 'hidden', textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap' }}>{r.subtitle}</div>
+                      </div>
+                      <span style={{ fontSize: '0.65rem', color: '#333',
+                        flexShrink: 0, textTransform: 'uppercase',
+                        letterSpacing: '0.08em' }}>{r.type}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {!searching && searchQ.length < 2 && (
+                <div style={{ color: '#333', fontSize: '0.78rem',
+                  padding: '0.75rem', textAlign: 'center' }}>
+                  Type to search ads, brands, and challengers
+                  {(effectiveRole === 'super' || effectiveRole === 'admin') && (
+                    <div style={{ marginTop: '0.75rem' }}>
+                      <button
+                        onClick={async () => {
+                          const res = await fetch('/api/search/sync', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'x-admin-key': 'antcpu-agent-2026' },
+                            body: JSON.stringify({ scope: 'all' }),
+                          });
+                          const d = await res.json();
+                          alert(`Synced: ${JSON.stringify(d.results)}`);
+                        }}
+                        style={{ fontSize: '0.72rem', color: '#f0883e',
+                          background: 'none', border: '1px solid #f0883e40',
+                          borderRadius: '6px', padding: '0.3rem 0.75rem',
+                          cursor: 'pointer' }}>
+                        ↻ Resync search index
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem',
+              borderTop: '1px solid #1a1a1a', display: 'flex',
+              justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.68rem', color: '#333' }}>
+                {searchRes.length > 0 ? `${searchRes.length} result${searchRes.length !== 1 ? 's' : ''}` : 'Search the Arena'}
+              </span>
+              <button onClick={() => { setSearchOpen(false); setSearchQ(''); setSearchRes([]); }}
+                style={{ fontSize: '0.68rem', color: '#444', background: 'none',
+                  border: 'none', cursor: 'pointer' }}>esc to close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── BRANDS PANEL ── */}
       {brandsOpen && (
         <div
@@ -531,6 +695,21 @@ export default function ArenaNav({
               )}
             </span>
           )}
+
+          {/* Search button */}
+          <button
+            onClick={() => setSearchOpen(true)}
+            title="Search"
+            style={{ background: 'none', border: '1px solid #1a1a1a',
+              borderRadius: '8px', color: '#555', cursor: 'pointer',
+              fontSize: '0.78rem', padding: '0.35rem 0.65rem',
+              display: 'flex', alignItems: 'center', gap: '0.3rem',
+              transition: 'border-color 0.15s, color 0.15s' }}
+            onMouseEnter={e => { e.currentTarget.style.borderColor = '#f0883e40'; e.currentTarget.style.color = '#fff'; }}
+            onMouseLeave={e => { e.currentTarget.style.borderColor = '#1a1a1a'; e.currentTarget.style.color = '#555'; }}
+          >
+            🔍 <span style={{ fontSize: '0.72rem' }}>Search</span>
+          </button>
 
           <NavIsland />
 
