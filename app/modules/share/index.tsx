@@ -33,7 +33,7 @@ function buildShareCtx(
     title:       ad.title,
     description: ad.description,
     url,
-    profileUrl:  `https://antcpu-ads.vercel.app/profile/${encodeURIComponent(ad.email)}`,
+    profileUrl:  `https://antcpu-ads.vercel.app/profile/${encodeURIComponent((ad.brand || ad.email).toLowerCase())}`,
     category:    ad.category,
     country:     ad.country,
     isChampion:  ad.is_country_champion,

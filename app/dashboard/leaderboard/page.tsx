@@ -206,7 +206,7 @@ export default function LeaderboardPage() {
               return (
                 <div
                   key={ad.id}
-                  onClick={() => router.push(`/profile/${encodeURIComponent(ad.email)}`)}
+                  onClick={() => router.push(`/profile/${encodeURIComponent((ad.brand || ad.email).toLowerCase())}`)}
                   style={{
                     display:      'flex',
                     alignItems:   'center',

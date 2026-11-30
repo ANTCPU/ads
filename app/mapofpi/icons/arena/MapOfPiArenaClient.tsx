@@ -121,7 +121,7 @@ export default function MapOfPiArenaClient() {
     const ctx: ShareContext = {
       brand: ad.brand, title: ad.title, description: ad.description,
       url: ad.url || ARENA_URL,
-      profileUrl: `https://antcpu-ads.vercel.app/profile/${encodeURIComponent(ad.email || '')}`,
+      profileUrl: `https://antcpu-ads.vercel.app/profile/${encodeURIComponent((ad.brand || ad.email || '').toLowerCase())}`,
       category: ad.category,
     };
     const { url: intentUrl, text } = getShareAction(platform, ctx);

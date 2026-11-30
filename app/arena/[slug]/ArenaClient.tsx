@@ -380,7 +380,7 @@ export default function ArenaClient() {
 
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.4rem', gap: '0.5rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <button onClick={() => router.push(`/profile/${encodeURIComponent(ad.email)}`)}
+            <button onClick={() => router.push(`/profile/${encodeURIComponent((ad.brand || ad.email).toLowerCase())}`)}
               style={{ background: 'none', border: 'none', color: config.primary, fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', padding: 0, textDecoration: 'underline', textDecorationColor: `${config.primary}50` }}>
               {ad.brand}
             </button>
@@ -490,7 +490,7 @@ export default function ArenaClient() {
             style={{ background: 'transparent', border: `1px solid ${border}`, borderRadius: '8px', color: muted, fontWeight: 600, fontSize: '0.78rem', padding: '0.55rem 0.65rem', cursor: 'pointer' }}>
             ↗
           </button>
-          <button onClick={() => router.push(`/profile/${encodeURIComponent(ad.email)}`)}
+          <button onClick={() => router.push(`/profile/${encodeURIComponent((ad.brand || ad.email).toLowerCase())}`)}
             style={{ background: 'transparent', border: `1px solid ${border}`, borderRadius: '8px', color: muted, fontWeight: 600, fontSize: '0.78rem', padding: '0.55rem 0.65rem', cursor: 'pointer' }}>
             👤
           </button>

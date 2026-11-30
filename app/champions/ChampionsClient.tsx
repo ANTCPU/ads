@@ -195,7 +195,7 @@ export default function ChampionsClient() {
     return {
       brand: ad.brand, title: ad.title, description: ad.description,
       url: ad.url,
-      profileUrl: `https://antcpu-ads.vercel.app/profile/${encodeURIComponent(ad.email)}`,
+      profileUrl: `https://antcpu-ads.vercel.app/profile/${encodeURIComponent((ad.brand || ad.email).toLowerCase())}`,
       category: ad.category, country: ad.country,
       isChampion: ad.is_country_champion,
       pointsLabel: ad.points > 0 ? `⚡ ${ad.points} pts` : undefined,
@@ -242,7 +242,7 @@ export default function ChampionsClient() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem',
           marginBottom: '0.35rem', flexWrap: 'wrap' }}>
           <button
-            onClick={() => router.push(`/profile/${encodeURIComponent(ad.email)}`)}
+            onClick={() => router.push(`/profile/${encodeURIComponent((ad.brand || ad.email).toLowerCase())}`)}
             style={{ background: 'none', border: 'none', color, fontWeight: 700,
               fontSize: '0.82rem', cursor: 'pointer',
               textDecoration: 'underline', textDecorationColor: `${color}50`, padding: 0 }}

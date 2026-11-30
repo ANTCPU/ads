@@ -945,7 +945,7 @@ export default function CampaignHubModule({
                         >
                           ⚡ Rescore
                         </button>
-                        <a href={`/profile/${encodeURIComponent(ad.email)}`} target="_blank" rel="noreferrer"
+                        <a href={`/profile/${encodeURIComponent((ad.brand || ad.email).toLowerCase())}`} target="_blank" rel="noreferrer"
                           style={{ fontSize: '0.7rem', color: C.muted, textDecoration: 'none' }}>
                           👤 Profile
                         </a>

@@ -134,7 +134,7 @@ function buildShareCtx(ad: Ad): ShareContext {
     title:       ad.title,
     description: ad.description,
     url:         ad.url,
-    profileUrl:  `https://antcpu-ads.vercel.app/profile/${encodeURIComponent(ad.email)}`,
+    profileUrl:  `https://antcpu-ads.vercel.app/profile/${encodeURIComponent((ad.brand || ad.email).toLowerCase())}`,
     category:    ad.category,
     country:     ad.country,
     isChampion:  ad.is_country_champion,
@@ -918,7 +918,7 @@ export default function ArenaUniversalClient() {
                       )}
                       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.3rem' }}>
                         <button
-                          onClick={e => { e.stopPropagation(); router.push(`/profile/${encodeURIComponent(ad.email)}`); }}
+                          onClick={e => { e.stopPropagation(); router.push(`/profile/${encodeURIComponent((ad.brand || ad.email).toLowerCase())}`); }}
                           style={{ fontWeight: 700, fontSize: '0.82rem', color, cursor: 'pointer',
                             textDecoration: 'underline', textDecorationColor: `${color}50`,
                             background: 'none', border: 'none', padding: 0, flexShrink: 0 }}>

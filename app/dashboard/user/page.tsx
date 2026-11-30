@@ -71,7 +71,7 @@ function buildShareCtx(ad: Ad): ShareContext {
     title:       ad.title,
     description: ad.description,
     url:         ad.url,
-    profileUrl:  `https://antcpu-ads.vercel.app/profile/${encodeURIComponent(ad.email)}`,
+    profileUrl:  `https://antcpu-ads.vercel.app/profile/${encodeURIComponent((ad.brand || ad.email).toLowerCase())}`,
     category:    ad.category,
     country:     ad.country,
     isChampion:  ad.is_country_champion,
@@ -580,7 +580,7 @@ export default function UserDashboard() {
 
                     {/* Brand row */}
                     <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.4rem' }}>
-                      <span onClick={e => { e.stopPropagation(); router.push(`/profile/${encodeURIComponent(ad.email)}`); }}
+                      <span onClick={e => { e.stopPropagation(); router.push(`/profile/${encodeURIComponent((ad.brand || ad.email).toLowerCase())}`); }}
                         style={{ fontWeight: 700, fontSize: '0.82rem', color: tier.color, cursor: 'pointer' }}>
                         {ad.brand}
                       </span>
