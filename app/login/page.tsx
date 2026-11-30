@@ -84,13 +84,27 @@ function fireWelcomeEmail(
 // Calls /api/session/set → syncBadges → enriched data → localStorage.
 // Fires doorbell with full identity after session resolves.
 
-async function persistSession(session: SessionUser, redirect: string | null) {
-  const res  = await fetch('/api/session/set', {
-    method:  'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify(session),
-  });
+async function persistSession(session: SessionUser, redirect: string | null): Promise<boolean> {
+  // PR #10 Change 4: surface a failed identity sync — do not write a
+  // local-only session or redirect as if the sync succeeded. (Transport/500
+  // failures only; a sync returning ok:true with handle:null is not caught
+  // here — verification must check the keys.)
+  let res: Response;
+  try {
+    res = await fetch('/api/session/set', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(session),
+    });
+  } catch (e) {
+    console.error('[persistSession] /api/session/set failed', e);
+    return false;
+  }
   const sync = await res.json().catch(() => ({}));
+  if (!res.ok || !sync.ok) {
+    console.error('[persistSession] /api/session/set failed', res.status, sync);
+    return false;
+  }
 
   localStorage.setItem('arena_user', JSON.stringify({
     email:          session.email,
@@ -141,6 +155,7 @@ async function persistSession(session: SessionUser, redirect: string | null) {
     session.role === 'admin' ? '/dashboard/users'  :
     '/dashboard/user'
   );
+  return true;
 }
 
 async function fetchRole(email: string): Promise<string> {
@@ -160,6 +175,7 @@ export default function Page() {
   const [step,      setStep]      = useState(0);
   const [vaultOpen, setVaultOpen] = useState(false);
   const [loading,   setLoading]   = useState(false);
+  const [error,     setError]     = useState('');
   const [email,     setEmail]     = useState('');
   const [form,      setForm]      = useState({
     name: '', email: '', brand_name: '', ad_category: '', message: '',
@@ -231,11 +247,13 @@ export default function Page() {
       }]);
       fireWelcomeEmail('', norm, brand.name, 'team', form.preferred_locale);
     }
+    setError('');
     const role = await fetchRole(norm);
-    persistSession(
+    const ok = await persistSession(
       { email: norm, name: '', brand: brand.name, trialStatus: 'team', role },
       brand.ctaHref
     );
+    if (!ok) setError('Session sync failed. Please try again.');
     setLoading(false);
   }
 
@@ -271,11 +289,13 @@ export default function Page() {
       setStoredLocale(form.preferred_locale as any);
       fireWelcomeEmail(form.name, emailNorm, form.brand_name, 'trial', form.preferred_locale);
     }
+    setError('');
     const role = await fetchRole(emailNorm);
-    persistSession(
+    const ok = await persistSession(
       { email: emailNorm, name: form.name, brand: form.brand_name, trialStatus: 'trial', role },
       '/dashboard/user'
     );
+    if (!ok) setError('Session sync failed. Please try again.');
     setLoading(false);
   }
 
@@ -378,6 +398,7 @@ export default function Page() {
 
         {/* Form card */}
         <div style={{ background: card, border: `1px solid ${border}`, borderRadius: '16px', padding: '1.75rem' }}>
+          {error && <div style={{ color: '#ef4444', fontSize: '0.85rem', marginBottom: '1rem' }}>{error}</div>}
           {isBrand ? (
             <>
               <div style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '0.25rem' }}>{brand.ctaLabel}</div>
