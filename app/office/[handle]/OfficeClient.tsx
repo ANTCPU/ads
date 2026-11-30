@@ -88,14 +88,21 @@ function OfficeMessagePanel({
   const [sessionHandle, setSessionHandle] = useState('');
   const [showJoinGate, setShowJoinGate]   = useState(false);
 
-  // Resolve who is actually logged in (may differ from page owner)
-  useEffect(() => {
+  // Resolve who is actually logged in (may differ from page owner).
+  // Re-read on focus and at send time too: the parent's auto-session write
+  // can land after this panel mounts, so a mount-only read can be stale.
+  function readSessionHandle() {
     try {
       const s = JSON.parse(localStorage.getItem('antcpu_session') || '{}');
-      const h = s?.handle || localStorage.getItem('intern_handle') || '';
-      setSessionHandle(h);
-    } catch {}
-  }, []);
+      return s?.handle || localStorage.getItem('intern_handle') || '';
+    } catch { return ''; }
+  }
+  useEffect(() => { setSessionHandle(readSessionHandle()); }, []);
+
+  // The office is the identity: mentor only when the poster IS this office.
+  // A visitor (challenger, or a mentor from another office) posting here
+  // posts as challenger — no gold, no Mentors-room post.
+  const isPosterElevated = isElevated && sessionHandle === handle;
 
   const cohortSlug = cohort?.replace('-', '-') ?? 'nov';
 
@@ -112,11 +119,14 @@ function OfficeMessagePanel({
 
   async function send() {
     if (!input.trim() || sending) return;
+    // Fresh read at send time — the session may have landed after mount.
+    const authorHandle = readSessionHandle() || sessionHandle;
     // Gate: must be a registered challenger to post
-    if (!sessionHandle) {
+    if (!authorHandle) {
       setShowJoinGate(true);
       return;
     }
+    setSessionHandle(authorHandle);
     setSending(true);
     setError('');
     const res = await fetch('/api/internship/office', {
@@ -125,7 +135,8 @@ function OfficeMessagePanel({
       body: JSON.stringify({
         cohort,
         room: activeRoom,
-        author_id: sessionHandle,
+        author_id: authorHandle,
+        author_type: (isElevated && authorHandle === handle) ? 'mentor' : 'challenger',
         content: input.trim(),
       }),
     }).catch(() => null);
@@ -139,7 +150,7 @@ function OfficeMessagePanel({
     setSending(false);
   }
 
-  const canPost = (activeRoom !== 'mentors' && activeRoom !== 'people') || isElevated;
+  const canPost = (activeRoom !== 'mentors' && activeRoom !== 'people') || isPosterElevated;
 
   return (
     <div className="rounded-lg mb-6" style={{ border: `1px solid ${border}`, background: 'rgba(255,255,255,0.02)' }}>
@@ -180,7 +191,7 @@ function OfficeMessagePanel({
       )}
 
       {/* Mentors room notice for challengers */}
-      {activeRoom === 'mentors' && !isElevated && (
+      {activeRoom === 'mentors' && !isPosterElevated && (
         <div className="mx-3 mt-3 rounded-lg p-3 text-xs" style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${border}`, color: subtext }}>
           🎓 Mentor room — read only. Messages from your mentors appear here.
         </div>
@@ -193,7 +204,7 @@ function OfficeMessagePanel({
           myHandle={handle}
           myCohort={cohort}
           myTrack={track as 'dev' | 'marketing'}
-          isTeam={isElevated}
+          isTeam={isPosterElevated}
           isFounder={isFounder}
           accent={accent}
           border={border}
@@ -248,8 +259,10 @@ function OfficeMessagePanel({
             </div>
           )}
           {error && <p className="text-xs text-red-400">{error}</p>}
+          {sessionHandle && <p className="text-xs opacity-50 mb-1">Posting as {sessionHandle}{isPosterElevated ? ' · 🎓 Mentor' : ' · Challenger'}</p>}
           <div className="flex gap-2">
             <input value={input} onChange={e => { setInput(e.target.value); setShowJoinGate(false); }}
+              onFocus={() => setSessionHandle(readSessionHandle())}
               onKeyDown={e => e.key === 'Enter' && send()}
               placeholder={!sessionHandle ? 'Join the challenge to post...' : activeRoom === 'standups' ? `What you built, what's next, any blockers...` : `Message #${activeRoom}...`}
               className="flex-1 text-sm bg-transparent outline-none"
@@ -736,7 +749,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
             bannerLink={(data as any).banner_link ?? null}
             name={data.name}
             accent={theme.accent}
-            border={theme.border}
+              border={theme.border}
             teamId={data.team_id}
             isCaptain={data.is_captain}
             captainTeam={(data as any).captain_team}
@@ -842,7 +855,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
             level={data.elevation_level}
             track={data.track}
             accent={theme.accent}
-            border={theme.border}
+              border={theme.border}
           />}
 
           {/* ── Message Panel ── */}
@@ -851,7 +864,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
             handle={data.handle}
             track={data.track}
             accent={theme.accent}
-            border={theme.border}
+              border={theme.border}
             subtext={theme.subtext}
             isElevated={isTeam}
             myInternId={data.intern_id ?? ''}
@@ -968,7 +981,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
             name={data.name}
             track={data.track}
             accent={theme.accent}
-            border={theme.border}
+              border={theme.border}
             subtext={theme.subtext}
             badges={data.badges}
           />
@@ -1004,7 +1017,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
             clock={data.clock}
             handle={data.handle}
             accent={theme.accent}
-            border={theme.border}
+              border={theme.border}
             subtext={theme.subtext}
             brandSlug={data.brand_slug}
             completedGates={data.completed_gates ?? []}
