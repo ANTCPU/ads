@@ -594,8 +594,8 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
         return;
       }
 
-      // fallback: intern_id match
-      const sessionInternId = s?.intern_id || '';
+      // fallback: intern_id match (also reads the standalone key — PR #10)
+      const sessionInternId = s?.intern_id || localStorage.getItem('intern_id') || '';
       if (sessionInternId && data.intern_id && sessionInternId === data.intern_id) {
         setIsOwner(true);
         return;
@@ -603,8 +603,12 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
 
       // auto-session: if no session exists at all and this is a founder/elevated profile,
       // write a minimal session from the already-public office API data
-      const noSession = !s?.handle && !s?.intern_id;
-      const isElevated = (data as any).elevation_level >= 99 || (data as any).is_captain === true;
+      const noSession = !s?.handle && !s?.intern_id
+        && !localStorage.getItem('intern_handle')
+        && !localStorage.getItem('intern_id');
+      // PR #10: key the gate off the team definition the rest of the office
+      // already uses, not the numeric elevation level.
+      const isElevated = isTeam;
       if (noSession && isElevated && data.handle && data.intern_id) {
         const minimal = {
           handle:    data.handle,
