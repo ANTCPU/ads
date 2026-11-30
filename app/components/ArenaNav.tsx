@@ -6,6 +6,11 @@
 // Props are optional overrides — existing call sites work unchanged.
 // New pages can drop <ArenaNav /> with zero props.
 //
+// v4 (Nov 2026):
+//   — challenger session bridge — reads antcpu_session as fallback
+//   — Office → menu item for challengers
+//   — no arena_user writes — display only
+//
 // v3 (Sep 2026):
 //   — LanguageSwitcher + ThemeSwitcher replaced by NavIsland
 //   — NavIsland sits in nav bar right side — brightness + language unified
@@ -114,8 +119,9 @@ export default function ArenaNav({
   const [localEmail, setLocalEmail] = useState('');
   const [localBrand, setLocalBrand] = useState('');
 
-  const [brands,       setBrands]       = useState<Brand[]>([]);
-  const [brandsLoaded, setBrandsLoaded] = useState(false);
+  const [brands,           setBrands]           = useState<Brand[]>([]);
+  const [brandsLoaded,     setBrandsLoaded]     = useState(false);
+  const [challengerHandle, setChallengerHandle] = useState('');
 
   // ── Load brands ───────────────────────────────────────────────────────────
   const loadBrands = useCallback(async () => {
@@ -157,6 +163,22 @@ export default function ArenaNav({
         if (u.name)                   setLocalName(u.name);
         if (u.email)                  setLocalEmail(u.email);
         if (u.brand)                  setLocalBrand(u.brand);
+      } else {
+        // ── Challenger session bridge ──────────────────────────────────────
+        // antcpu_session is written by the internship platform (antcpu.io).
+        // If no arena_user exists, synthesize display-only identity from it.
+        // No writes to arena_user — display only, no role escalation.
+        try {
+          const cs = JSON.parse(localStorage.getItem('antcpu_session') || '{}');
+          const handle = cs?.handle || localStorage.getItem('intern_handle') || '';
+          if (handle) {
+            setChallengerHandle(handle);
+            setLocalName(handle);
+            setLocalBrand(handle);
+            // challenger tier pill — show as internship member
+            setMembershipTier('member');
+          }
+        } catch {}
       }
     } catch {}
   }, []);
@@ -273,13 +295,24 @@ export default function ArenaNav({
   }
 
   if (effectiveRole === 'user' || effectiveRole === 'mod') {
-    menuItems.push(
-      { label: 'Dashboard',   icon: '⚡', action: () => router.push('/dashboard/user') },
-      { label: 'The Arena',   icon: '🏟', action: () => router.push('/arena') },
-      { label: 'Ad Builder',  icon: '📢', action: () => router.push('/create-ad') },
-      { label: 'Leaderboard', icon: '🏆', action: () => router.push('/dashboard/leaderboard') },
-      { label: 'Profile',     icon: '👤', action: () => router.push(`/profile/${encodeURIComponent(effectiveEmail)}`) },
-    );
+    // Challenger office link — shown when internship session detected
+    if (challengerHandle) {
+      menuItems.push(
+        { label: 'My Office',   icon: '🏢', color: '#00e5ff', action: () => router.push(`/office/${challengerHandle}`) },
+        { label: 'The Arena',   icon: '🏟', action: () => router.push('/arena') },
+        { label: 'Challenge',   icon: '⚡', action: () => window.open('https://antcpu.io/challenge/', '_blank') },
+        { label: 'Ad Builder',  icon: '📢', action: () => router.push('/create-ad') },
+        { label: 'Leaderboard', icon: '🏆', action: () => router.push('/dashboard/leaderboard') },
+      );
+    } else {
+      menuItems.push(
+        { label: 'Dashboard',   icon: '⚡', action: () => router.push('/dashboard/user') },
+        { label: 'The Arena',   icon: '🏟', action: () => router.push('/arena') },
+        { label: 'Ad Builder',  icon: '📢', action: () => router.push('/create-ad') },
+        { label: 'Leaderboard', icon: '🏆', action: () => router.push('/dashboard/leaderboard') },
+        { label: 'Profile',     icon: '👤', action: () => router.push(`/profile/${encodeURIComponent(effectiveEmail)}`) },
+      );
+    }
   }
 
   // ─── Render ───────────────────────────────────────────────────────────────
@@ -545,7 +578,9 @@ export default function ArenaNav({
                     {effectiveName || effectiveBrand}
                   </div>
                   <div style={{ fontSize: '0.7rem', color: '#555', marginTop: '0.1rem' }}>
-                    {effectiveEmail}
+                    {challengerHandle
+                      ? `⚡ antcpu challenger · ${challengerHandle}`
+                      : effectiveEmail}
                   </div>
                   {(effectiveRole === 'user' || effectiveRole === 'team') && (
                     <div style={{ fontSize: '0.65rem', color: tierDef.color,
