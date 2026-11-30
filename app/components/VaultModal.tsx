@@ -45,19 +45,11 @@ function writeSession(
     lastActiveDate?: string | null;
   }
 ) {
-  const encoded = encodeURIComponent(JSON.stringify({
-    email:       session.email,
-    name:        session.name,
-    brand:       session.brand,
-    trialStatus: session.trialStatus,
-    role:        session.role,
-  }));
-
-  const days    = session.role === 'super' || session.trialStatus === 'team' ? 90 : 3;
-  const expires = new Date(Date.now() + days * 864e5).toUTCString();
-
-  document.cookie = `arena_session=${encoded}; path=/; expires=${expires}; SameSite=Lax`;
-
+  // PR #10 Change 3: do NOT write the arena_session cookie here — the
+  // server-set HttpOnly cookie from /api/session/set stands. (The JS-written
+  // SameSite=Lax cookie overwrote it, killing HttpOnly and breaking
+  // cross-site /api/me reads. Expiry is identical server-side: 90d team/super,
+  // else 3d.)
   localStorage.setItem('arena_user', JSON.stringify({
     email:          session.email,
     name:           session.name,
@@ -306,6 +298,12 @@ export default function VaultModal({
       trialStatus:    session.trialStatus,
     };
 
+    // PR #10 Change 4: surface a failed identity sync instead of silently
+    // proceeding — a local-only session must not masquerade as "Access Granted".
+    // (Transport/500 failures only; a sync that returns ok:true with
+    // handle:null is not caught here — verification must check the keys.)
+    let syncFailed = false;
+
     try {
       const syncRes  = await fetch('/api/session/set', {
         method:  'POST',
@@ -315,7 +313,9 @@ export default function VaultModal({
 
       const syncData = await syncRes.json();
 
-      if (syncData.ok) {
+      if (!syncRes.ok || !syncData.ok) {
+        syncFailed = true;
+      } else {
         enriched = {
           membershipTier: syncData.membershipTier || 'trial',
           streakDays:     syncData.streakDays     || 0,
@@ -323,8 +323,30 @@ export default function VaultModal({
           trialStatus:    syncData.trialStatus    || session.trialStatus,
         };
         if (syncData.preferredLocale) setStoredLocale(syncData.preferredLocale);
+
+        // PR #10 Change 2: write the challenger keys the office reads,
+        // unconditionally overwriting any stale keys already present.
+        // (No challengers/ad_signups row → syncData.handle is null: write
+        // nothing here; the failure surfaces via Change 4 / verification.)
+        if (syncData.handle) {
+          try {
+            localStorage.setItem('antcpu_session', JSON.stringify({ handle: syncData.handle, intern_id: syncData.intern_id ?? '', name: session.name, email: session.email }));
+            localStorage.setItem('intern_handle', syncData.handle);
+            localStorage.setItem('intern_id',     syncData.intern_id ?? '');
+            localStorage.setItem('intern_email',  session.email);
+          } catch {}
+        }
       }
-    } catch {}
+    } catch {
+      syncFailed = true;
+    }
+      
+if (syncFailed) {
+  console.error('[VaultModal] /api/session/set failed — sign-in not completed.');
+  setError('Session sync failed. Your sign-in was not completed — please try again.');
+  setLoading(false);
+  return;
+}
 
     writeSession({ ...session, ...enriched });
     setStep('success');
