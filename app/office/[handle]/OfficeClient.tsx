@@ -11,6 +11,7 @@ import type { OfficeData, NextCohort, TrackKey } from '../../../types/office';
 import IdentityIsland from './IdentityIsland';
 import OfficeBanner from './OfficeBanner';
 import MentorDashboard from './MentorDashboard';
+import FounderDashboard from './FounderDashboard';
 import PeoplePanel from './PeoplePanel';
 
 
@@ -567,8 +568,12 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
                  ) ||
                  data.handle === 'Antony0';
   const resolvedBg = (data.elevation_level ?? 0) >= 99
-    ? 'linear-gradient(160deg, #c8a882 0%, #8b5e3c 40%, #5c3317 70%, #2a1500 100%)'
-    : theme.bg;
+    ? 'linear-gradient(160deg, #1a1200 0%, #2a1800 30%, #1a0e00 60%, #0d0800 100%)'
+    : isTeam
+    ? 'linear-gradient(160deg, #0a0a0f 0%, #0f0f1a 40%, #080810 100%)'
+    : data.track === 'marketing'
+    ? 'linear-gradient(160deg, #0f0a00 0%, #1a1000 40%, #0a0800 100%)'
+    : 'linear-gradient(160deg, #050810 0%, #080d18 40%, #050810 100%)';
   const githubHandle = stripGithubUrl(data.github_handle);
   const displayProgress = isTeam ? 100 : data.progress_pct;
   // Force 100% for mentor/team profiles
@@ -695,7 +700,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
           color: theme.text,
           minHeight: '100vh',
         }}>
-        <div className="p-6 max-w-2xl mx-auto pb-16">
+        <div className="px-5 py-8 max-w-2xl mx-auto pb-20">
 
           {/* ── Header ── */}
           <div className="flex items-center gap-4 mb-6">
@@ -709,7 +714,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
             />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl font-bold" style={{ textShadow: `0 1px 8px rgba(0,0,0,0.5)` }}>{seasonEmoji ? `${seasonEmoji} ` : ''}{data.name}</h1>
+                <h1 className="text-3xl font-black tracking-tight" style={{ textShadow: `0 2px 16px rgba(0,0,0,0.7)`, letterSpacing: '-0.02em' }}>{seasonEmoji ? `${seasonEmoji} ` : ''}{data.name}</h1>
                 {data.is_captain && (
                   <span className="text-xs px-2 py-0.5 rounded-full bg-yellow-900 text-yellow-300">
                     ⚓ Captain
@@ -814,9 +819,9 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
                 {displayProgress}%
               </span>
             </div>
-            <div className="h-3 rounded-full overflow-hidden" style={{ background: theme.border }}>
+            <div className="h-4 rounded-full overflow-hidden" style={{ background: theme.border }}>
               <div
-                className="h-3 rounded-full"
+                className="h-4 rounded-full"
                 style={{
                   width: mounted ? `${displayProgress}%` : '0%',
                   background: theme.accent,
@@ -851,7 +856,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
           )}
 
           {/* ── Stats grid ── */}
-          <div className="grid grid-cols-4 gap-2 mb-6">
+          <div className="grid grid-cols-4 gap-3 mb-8">
             {[
               { label: 'Tasks',     value: data.tasks_done,        icon: '✅' },
               { label: 'Submitted', value: data.submissions,       icon: '📤' },
@@ -860,11 +865,11 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
             ].map(({ label, value, icon }) => (
               <div
                 key={label}
-                className="rounded-lg p-3 text-center"
+                className="rounded-xl p-4 text-center"
                 style={{ border: `1px solid ${theme.border}` }}
               >
-                <div className="text-lg mb-0.5">{icon}</div>
-                <div className="text-xl font-bold" style={{ color: theme.accent }}>{value}</div>
+                <div className="text-2xl mb-1">{icon}</div>
+                <div className="text-2xl font-black" style={{ color: theme.accent }}>{value}</div>
                 <div className="text-xs opacity-50 mt-0.5">{label}</div>
               </div>
             ))}
@@ -891,14 +896,23 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
             isFounder={isTeam && ((data as any).profile_type === 'founder' || (data as any).access_level === 'founder')}
           />
 
-          {/* ── Mentor Dashboard — team/founder only ── */}
-          {isTeam && (
+          {/* ── Founder Dashboard — founder only ── */}
+          {isTeam && (data as any).profile_type === 'founder' && (
+            <FounderDashboard
+              accent={theme.accent}
+              border={theme.border}
+              subtext={theme.subtext}
+            />
+          )}
+
+          {/* ── Mentor Dashboard — team (non-founder) only ── */}
+          {isTeam && (data as any).profile_type !== 'founder' && (
             <MentorDashboard
               data={data}
               accent={theme.accent}
               border={theme.border}
               subtext={theme.subtext}
-              isFounder={(data as any).profile_type === 'founder'}
+              isFounder={false}
             />
           )}
 
@@ -906,7 +920,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
           {/* ── Bio ── */}
           {data.bio && (
             <div
-              className="rounded-lg p-4 mb-4 text-sm leading-relaxed"
+              className="rounded-xl p-5 mb-6 text-sm leading-relaxed"
               style={{ border: `1px solid ${theme.border}`, color: theme.subtext }}
             >
               {data.bio}
@@ -956,7 +970,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
                     href={v}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs px-3 py-1.5 rounded-full font-medium"
+                    className="text-sm px-4 py-2 rounded-full font-semibold"
                     style={{ border: `1px solid ${theme.border}`, color: theme.accent }}
                   >
                     {k} →
