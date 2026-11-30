@@ -62,6 +62,40 @@ const MOOD: Record<string, string> = {
   stalled:   '😴',
 };
 
+// ── DM send test — antcpu-001 → intern-mentor-mkt (health probe only) ──
+// Sends a real message and immediately checks it landed in the thread list.
+// Uses a fixed test content string so it's identifiable in the DB.
+async function pingDm(): Promise<string> {
+  const path = '/messages';
+  try {
+    // POST — send test DM
+    const send = await fetch(`${BASE}${path}`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sender_intern_id:    'intern-antcpu-001',
+        recipient_intern_id: 'intern-mentor-mkt',
+        content:             '⚡ health probe — DM system check',
+        cohort:              'november-2026',
+      }),
+    });
+    if (!send.ok && send.status !== 201) {
+      const e = await send.json().catch(() => ({}));
+      return `❌ ${path} POST — ${send.status} ${e.error ?? ''}`;
+    }
+    // GET — verify thread appears
+    const get = await fetch(`${BASE}${path}?intern_id=intern-antcpu-001`);
+    if (!get.ok) return `❌ ${path} GET — ${get.status}`;
+    const d = await get.json();
+    const count = d.threads?.length ?? 0;
+    return count > 0
+      ? `✅ ${path} — send+receive ok · ${count} thread(s)`
+      : `⚠️ ${path} — sent ok but thread not found`;
+  } catch {
+    return `❌ ${path} — unreachable`;
+  }
+}
+
 export async function GET(req: Request) {
   const t0 = Date.now();
   const { searchParams } = new URL(req.url);
@@ -189,7 +223,7 @@ export async function GET(req: Request) {
   const [
     rMe, rGates, rCalendar, rActivity,
     rMoods, rFlags, rProgress, rSubmit,
-    rRegister, rSession, rOffice, rMessages,
+    rRegister, rSession, rOffice, rMessages, rMessagesSend,
   ] = await Promise.all([
     ping('/me?handle=Lawi10'),
     ping('/gates'),
@@ -203,6 +237,7 @@ export async function GET(req: Request) {
     ping('/session',   'POST'),
     ping(`/office?cohort=${clock.cohort ?? 'november-2026'}&room=general`),
     ping('/messages?intern_id=intern-antcpu-001'),
+    pingDm(),
   ]);
 
   // ── 9. Recommended actions ────────────────────────────────
@@ -240,7 +275,7 @@ export async function GET(req: Request) {
   const routeValues = [
     rMe, rGates, rCalendar, rActivity,
     rMoods, rFlags, rProgress, rSubmit,
-    rRegister, rSession, rOffice, rMessages,
+    rRegister, rSession, rOffice, rMessages, rMessagesSend,
   ];
 
   const allOk = !routeValues.some(v => v.startsWith('❌'));
@@ -363,8 +398,9 @@ export async function GET(req: Request) {
       submit:   rSubmit,
       register: rRegister,
       session:  rSession,
-      office:   rOffice,
-      messages: rMessages,
+      office:        rOffice,
+      messages:      rMessages,
+      messages_send: rMessagesSend,
     },
 
   }, { headers: CORS });
