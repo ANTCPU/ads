@@ -436,7 +436,44 @@ function NextActionPanel({
           Day {day} · {daysLeft} days left in the challenge
         </p>
         {iconRow}
-        {nextGate && (
+        {/* Week 1 checklist — shown when on week 1 with incomplete gates */}
+        {week === 1 && progress < 25 && (
+          <div className="mb-4 rounded-xl overflow-hidden" style={{ border: `1px solid ${accent}33` }}>
+            <div className="px-3 py-2" style={{ background: `${accent}12` }}>
+              <p className="text-xs font-bold" style={{ color: accent }}>📋 Week 1 — Explorer Checklist</p>
+            </div>
+            {[
+              { id: 'd1', pct: 5,  label: 'Register & Introduce Yourself' },
+              { id: 'd2', pct: 10, label: 'Complete Your Profile' },
+              { id: 'd3', pct: 15, label: 'Explore the Arena' },
+              { id: 'd4', pct: 20, label: 'First Action in the Arena' },
+              { id: 'd5', pct: 22, label: 'First Submission' },
+              { id: 'd6', pct: 24, label: 'Give Peer Feedback' },
+              { id: 'd7', pct: 25, label: 'Week 1 Reflection' },
+            ].map(g => {
+              const done = completedGates.includes(g.id);
+              const isNext = !done && !completedGates.includes(g.id) && g.id === nextGate?.id;
+              return (
+                <div key={g.id} className="flex items-center gap-3 px-3 py-2"
+                  style={{ borderTop: `1px solid ${accent}18`,
+                    background: isNext ? `${accent}08` : 'transparent' }}>
+                  <span style={{ fontSize: '1rem', flexShrink: 0 }}>
+                    {done ? '✅' : isNext ? '⚡' : '○'}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold truncate"
+                      style={{ color: done ? accent : isNext ? '#fff' : '#666' }}>
+                      {g.label}
+                    </p>
+                  </div>
+
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {nextGate && week > 1 && (
           <div className="mb-3 rounded p-3" style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${accent}33` }}>
             <div className="text-xs font-bold mb-0.5" style={{ color: accent }}>
               {nextGate.id.toUpperCase()} · +{nextGate.pct}%
