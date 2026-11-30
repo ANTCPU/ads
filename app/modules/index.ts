@@ -26,6 +26,9 @@ import AgentsModule                from './agents';
 import MediaModule                 from './media';
 import TVModule                    from './tv';
 import FeaturedCandidatesModule    from './featured-candidates';
+import ChallengeCohortModule        from './challenge-cohort';
+import ChallengeLeaderboardModule   from './challenge-leaderboard';
+import ChallengeAdBuilderModule     from './challenge-ad-builder';
 
 export const MODULE_REGISTRY: ModuleDefinition[] = [
 
@@ -177,6 +180,38 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
     tag:       'admin',
     size:      'full',
     component: FeaturedCandidatesModule,
+  },
+
+  // ── Challenge ─────────────────────────────────────────────────────────────
+  {
+    id:        'challenge-cohort',
+    tier:      'trial',
+    icon:      '⚡',
+    label:     '⚡ Challenge Cohort',
+    desc:      'Live cohort status — challengers, progress, mood, next cohort',
+    tag:       'new',
+    size:      'standard',
+    component: ChallengeCohortModule,
+  },
+  {
+    id:        'challenge-leaderboard',
+    tier:      'trial',
+    icon:      '🏆',
+    label:     '🏆 Challenge Leaderboard',
+    desc:      'Top challengers ranked by progress — links to each office',
+    tag:       'new',
+    size:      'standard',
+    component: ChallengeLeaderboardModule,
+  },
+  {
+    id:        'challenge-ad-builder',
+    tier:      'trial',
+    icon:      '📢',
+    label:     '📢 Challenge Ad Builder',
+    desc:      'Submit your brand ad to the Arena — Aria reviews within 24h',
+    tag:       'new',
+    size:      'standard',
+    component: ChallengeAdBuilderModule,
   },
 ];
 
