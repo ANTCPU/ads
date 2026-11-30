@@ -35,6 +35,7 @@ type ChallengerRow = {
   id:               string;
   handle:           string;
   intern_id:        string;
+  name:             string | null;
   first_name:       string | null;
   last_name:        string | null;
   initials:         string | null;
@@ -118,7 +119,7 @@ export async function GET(
     supabase
       .from('challengers')
       .select(
-        'id, handle, intern_id, first_name, last_name, initials, ' +
+        'id, handle, intern_id, name, first_name, last_name, initials, ' +
         'banner_unlocked, arena_boost_unlocked, cv_public, is_graduate, ' +
         'flag, color, track, country, progress_pct, role_title, ' +
         'badges, completed_gates, tasks_done, submissions, ' +
@@ -200,7 +201,7 @@ export async function GET(
       id:               c.id,
       handle:           c.handle,
       intern_id:        c.intern_id,
-      name:             c.first_name,
+      name:             c.name ?? c.first_name,
       initials:         c.initials,
       flag:             c.flag,
       color:            c.color,
