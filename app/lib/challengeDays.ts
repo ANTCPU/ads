@@ -60,7 +60,8 @@ export const WEEK1_TASKS: ChallengeTask[] = [
     title: 'Complete Your Profile',
     time:  '5 min',
     pct:   10,
-    url:   'https://antcpu.io/dashboard/',
+    url:          'https://antcpu.io/dashboard/',
+    urlMarketing: 'https://antcpu.io/dashboard/',
     cta:   'Go to Dashboard →',
   },
   {
@@ -68,8 +69,8 @@ export const WEEK1_TASKS: ChallengeTask[] = [
     title: 'Explore the Arena',
     time:  '15 min',
     pct:   15,
-    url:          'https://github.com/ANTCPU/ads',   // dev → codebase
-    urlMarketing: 'https://antcpu.cloud/',            // marketing → Arena
+    url:          'https://github.com/ANTCPU/ads',                    // dev → codebase
+    urlMarketing: 'https://antcpu-ads.vercel.app/arena',              // marketing → Arena feed
     cta:   'Open the Arena →',
     edu: {
       dev:       { label: 'Build Your First Website', url: 'https://antcpu.com/edu/classes/build-your-first-website/' },
@@ -81,8 +82,8 @@ export const WEEK1_TASKS: ChallengeTask[] = [
     title: 'First Action in the Arena',
     time:  '20 min',
     pct:   20,
-    url:          'https://antcpu.cloud/',            // dev → Arena
-    urlMarketing: 'https://antcpu.cloud/',            // marketing → Arena
+    url:          'https://antcpu-ads.vercel.app/arena',              // dev → Arena (interact)
+    urlMarketing: 'https://antcpu-ads.vercel.app/create-ad',          // marketing → Create Ad
     cta:   'Go to the Arena →',
     edu: {
       dev:       { label: 'Website 101',           url: 'https://antcpu.com/edu/classes/website-101/' },
@@ -94,8 +95,8 @@ export const WEEK1_TASKS: ChallengeTask[] = [
     title: 'First Submission',
     time:  '30 min',
     pct:   22,
-    url:          'https://antcpu.io/dev/',           // dev → workspace
-    urlMarketing: 'https://antcpu.io/marketing/',     // marketing → workspace
+    url:          'https://antcpu.io/dev/',                           // dev → workspace
+    urlMarketing: 'https://antcpu-ads.vercel.app/create-ad',          // marketing → Create Ad
     cta:   'Submit Work →',
     edu: {
       dev:       { label: 'JavaScript Essentials', url: 'https://antcpu.com/edu/classes/javascript-essentials/' },

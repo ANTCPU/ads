@@ -443,19 +443,26 @@ function NextActionPanel({
             </div>
             {[
               { id: 'd1', pct: 5,  label: 'Register & Introduce Yourself',
-                url: 'https://antcpu.io/apply/', urlMarketing: 'https://antcpu.io/apply/' },
+                url: 'https://antcpu.io/apply/',
+                urlMarketing: 'https://antcpu.io/apply/' },
               { id: 'd2', pct: 10, label: 'Complete Your Profile',
-                url: 'https://antcpu.io/dashboard/', urlMarketing: 'https://antcpu.io/dashboard/' },
+                url: 'https://antcpu.io/dashboard/',
+                urlMarketing: 'https://antcpu.io/dashboard/' },
               { id: 'd3', pct: 15, label: 'Explore the Arena',
-                url: 'https://github.com/ANTCPU/ads', urlMarketing: 'https://antcpu.cloud/' },
+                url: 'https://github.com/ANTCPU/ads',
+                urlMarketing: 'https://antcpu-ads.vercel.app/arena' },
               { id: 'd4', pct: 20, label: 'First Action in the Arena',
-                url: 'https://antcpu.cloud/', urlMarketing: 'https://antcpu.cloud/' },
+                url: 'https://antcpu-ads.vercel.app/arena',
+                urlMarketing: 'https://antcpu-ads.vercel.app/create-ad' },
               { id: 'd5', pct: 22, label: 'First Submission',
-                url: 'https://antcpu.io/dev/', urlMarketing: 'https://antcpu.io/marketing/' },
+                url: 'https://antcpu.io/dev/',
+                urlMarketing: 'https://antcpu-ads.vercel.app/create-ad' },
               { id: 'd6', pct: 24, label: 'Give Peer Feedback',
-                url: 'https://antcpu.io/community/', urlMarketing: 'https://antcpu.io/community/' },
+                url: 'https://antcpu.io/community/',
+                urlMarketing: 'https://antcpu.io/community/' },
               { id: 'd7', pct: 25, label: 'Week 1 Reflection',
-                url: 'https://antcpu.io/dev/', urlMarketing: 'https://antcpu.io/marketing/' },
+                url: 'https://antcpu.io/dev/',
+                urlMarketing: 'https://antcpu.io/marketing/' },
             ].map(g => {
               const done = completedGates.includes(g.id);
               const isNext = !done && !completedGates.includes(g.id) && g.id === nextGate?.id;
