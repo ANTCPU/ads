@@ -146,20 +146,31 @@ export async function GET(
 
 
   // ── Doorbell — fire once per hour ─────────────────────────
+  // visitor_handle: who is viewing (session handle or 'anonymous')
+  // is_owner:       true when challenger views their own office
+  // visitor_type:   'owner' | 'challenger' | 'anonymous'
   const { searchParams } = new URL(req.url);
-  const visitorHandle = searchParams.get('visitor') ?? null;
+  const visitorHandle  = searchParams.get('visitor')  ?? null;
+  const isOwnerParam   = searchParams.get('is_owner') === 'true';
+  const visitorType    = isOwnerParam
+    ? 'owner'
+    : visitorHandle ? 'challenger' : 'anonymous';
+
   const lastSeen = c.last_seen ? new Date(c.last_seen).getTime() : 0;
   if (lastSeen < Date.now() - 3600000) {
-    const track = c.track === 'marketing' ? '📣 Marketing' : '💻 Dev';
+    const track      = c.track === 'marketing' ? '📣 Marketing' : '💻 Dev';
+    const doorbellEmoji = visitorType === 'owner'
+      ? '🏠' : visitorType === 'challenger' ? '👀' : '🔔';
     notifyDiscord('', 'internship', {
-      title:  `🔔 Office Visit — ${c.handle}`,
+      title:  `${doorbellEmoji} Office ${visitorType === 'owner' ? 'Owner Online' : 'Visit'} — ${c.handle}`,
       color:  DC.intern,
       fields: [
-        { name: 'Office',   value: c.handle ?? '—',                        inline: true },
-        { name: 'Visitor',  value: visitorHandle ?? 'anonymous',            inline: true },
-        { name: 'Track',    value: track,                                   inline: true },
-        { name: 'Progress', value: `${c.progress_pct ?? 0}%`,              inline: true },
-        { name: 'Cohort',   value: c.cohort ?? '—',                        inline: true },
+        { name: 'Office',       value: c.handle ?? '—',                    inline: true },
+        { name: 'Visitor',      value: visitorHandle ?? 'anonymous',        inline: true },
+        { name: 'Visitor Type', value: visitorType,                         inline: true },
+        { name: 'Track',        value: track,                               inline: true },
+        { name: 'Progress',     value: `${c.progress_pct ?? 0}%`,          inline: true },
+        { name: 'Cohort',       value: c.cohort ?? '—',                    inline: true },
       ],
       footer:    'office doorbell · antcpu',
       timestamp: true,

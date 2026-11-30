@@ -627,16 +627,32 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
   const daysLeftWeek = data.clock?.days_left_week ?? null;
   const showDeadlineBanner = daysLeftWeek !== null && daysLeftWeek <= 2 && (data.clock?.week ?? 0) === 2;
 
-  // ── Session ping — fires on mount, updates last_seen ──────
+  // ── Session ping + doorbell — fires on mount ──────────────
   useEffect(() => {
     if (!data.handle) return;
-    // activity ping — owner viewing their own office
-    pingActivity({ label: 'Viewed their office', icon: '🏢', type: 'nav' });
-    fetch('/api/internship/session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ intern_id: data.intern_id ?? data.handle }),
-    }).catch(() => {});
+
+    // Read session to identify visitor
+    let visitorHandle = '';
+    let visitorIsOwner = false;
+    try {
+      const s = JSON.parse(localStorage.getItem('antcpu_session') || '{}');
+      visitorHandle  = s?.handle || localStorage.getItem('intern_handle') || '';
+      visitorIsOwner = visitorHandle === data.handle;
+    } catch {}
+
+    // Doorbell — tell the server who is viewing
+    const doorbellUrl = `/api/office/${data.handle}?visitor=${encodeURIComponent(visitorHandle || 'anonymous')}&is_owner=${visitorIsOwner}`;
+    fetch(doorbellUrl, { method: 'GET' }).catch(() => {});
+
+    // Activity ping — owner only
+    if (visitorIsOwner) {
+      pingActivity({ label: 'Viewed their office', icon: '🏢', type: 'nav' });
+      fetch('/api/internship/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ intern_id: data.intern_id ?? data.handle }),
+      }).catch(() => {});
+    }
   }, [data.handle]);
 
   // ── Season emoji ─────────────────────────────────────────────────────────
