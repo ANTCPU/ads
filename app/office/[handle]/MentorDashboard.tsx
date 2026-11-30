@@ -351,6 +351,10 @@ export default function MentorDashboard({
   const [loaded, setLoaded]             = useState(false);
   const [flagFilter, setFlagFilter]     = useState<string>('all');
   const [trackFilter, setTrackFilter]   = useState<string>(isFounder ? 'all' : data.track ?? 'all');
+  const [lbOpen,      setLbOpen]        = useState(false);
+  const [lbData,      setLbData]        = useState<any>(null);
+  const [lbLoaded,    setLbLoaded]      = useState(false);
+  const [lbCohort,    setLbCohort]      = useState(data.cohort ?? 'november-2026');
 
   // Build cohort list — known + current + next if available
   const cohortList = [...new Set([
@@ -376,6 +380,24 @@ export default function MentorDashboard({
   }, [activeCohort, isFounder, trackFilter]);
 
   useEffect(() => { fetchChallengers(); }, [fetchChallengers]);
+
+  useEffect(() => {
+    if (!lbOpen) return;
+    setLbLoaded(false);
+    fetch(`/api/internship/challengers?view=office&cohort=${lbCohort}`)
+      .then(r => r.json())
+      .then(d => {
+        const list: any[] = (d.challengers ?? [])
+          .sort((a: any, b: any) => (b.progress_pct ?? 0) - (a.progress_pct ?? 0));
+        const total   = list.length;
+        const avgPct  = total ? Math.round(list.reduce((s: number, c: any) => s + (c.progress_pct ?? 0), 0) / total) : 0;
+        const done    = list.filter((c: any) => (c.progress_pct ?? 0) >= 100).length;
+        const atRisk  = list.filter((c: any) => c.flag === 'at-risk' || c.flag === 'stalled').length;
+        setLbData({ challengers: list, total, avgPct, done, atRisk, cohort: lbCohort });
+        setLbLoaded(true);
+      })
+      .catch(() => setLbLoaded(true));
+  }, [lbOpen, lbCohort]);
 
   // Apply filters
   const filtered = challengers.filter(c => {
@@ -476,6 +498,122 @@ export default function MentorDashboard({
           background: 'transparent', border: `1px solid ${border}`,
           borderRadius: 6, color: '#555', cursor: 'pointer',
         }}>↻</button>
+      </div>
+
+      {/* ── Leaderboard toggle ── */}
+      <div style={{ marginBottom: '1rem' }}>
+        <button
+          onClick={() => setLbOpen(o => !o)}
+          style={{ fontSize: '0.72rem', fontWeight: 700,
+            padding: '0.3rem 0.75rem',
+            background: lbOpen ? accent : 'transparent',
+            border: `1px solid ${lbOpen ? accent : border}`,
+            borderRadius: 999, color: lbOpen ? '#000' : '#888',
+            cursor: 'pointer' }}>
+          {lbOpen ? '▲ Hide Leaderboard' : '⚡ Progress Leaderboard'}
+        </button>
+
+        {lbOpen && (
+          <div style={{ marginTop: '0.75rem', background: 'rgba(255,255,255,0.03)',
+            border: `1px solid ${border}`, borderRadius: 12, padding: '0.85rem 1rem' }}>
+
+            {/* Cohort tabs */}
+            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap',
+              marginBottom: '0.75rem', paddingBottom: '0.65rem',
+              borderBottom: `1px solid ${border}` }}>
+              {cohortList.map((c: string) => (
+                <button key={c}
+                  onClick={() => { setLbCohort(c); setLbLoaded(false); }}
+                  style={{ fontSize: '0.68rem', fontWeight: 700,
+                    padding: '0.25rem 0.65rem',
+                    background: lbCohort === c ? accent : 'transparent',
+                    border: `1px solid ${lbCohort === c ? accent : border}`,
+                    borderRadius: 999, color: lbCohort === c ? '#000' : '#666',
+                    cursor: 'pointer' }}>
+                  {c}
+                </button>
+              ))}
+              <button onClick={() => setLbLoaded(false)}
+                style={{ fontSize: '0.62rem', padding: '0.2rem 0.45rem',
+                  background: 'transparent', border: `1px solid ${border}`,
+                  borderRadius: 6, color: '#555', cursor: 'pointer',
+                  marginLeft: 'auto' }}>↻</button>
+            </div>
+
+            {!lbLoaded && (
+              <p style={{ fontSize: '0.75rem', color: '#555' }}>Loading {lbCohort}…</p>
+            )}
+
+            {lbLoaded && lbData && (
+              <>
+                {/* Summary stats */}
+                <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap',
+                  marginBottom: '0.85rem', paddingBottom: '0.65rem',
+                  borderBottom: `1px solid ${border}` }}>
+                  {[
+                    { label: 'Challengers', value: lbData.total },
+                    { label: 'Avg Progress', value: `${lbData.avgPct}%` },
+                    { label: 'Complete',     value: lbData.done },
+                    { label: 'At Risk',      value: lbData.atRisk },
+                  ].map(s => (
+                    <div key={s.label} style={{ textAlign: 'center' }}>
+                      <div style={{ fontSize: '1rem', fontWeight: 800, color: accent }}>{s.value}</div>
+                      <div style={{ fontSize: '0.58rem', color: '#555',
+                        textTransform: 'uppercase', letterSpacing: '0.08em' }}>{s.label}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Ranked list */}
+                {lbData.challengers.length === 0 ? (
+                  <p style={{ fontSize: '0.75rem', color: '#555' }}>No challengers in {lbCohort} yet.</p>
+                ) : (
+                  <div>
+                    <div style={{ fontSize: '0.6rem', fontWeight: 800, color: '#555',
+                      textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.5rem' }}>
+                      {lbCohort} — ranked by progress
+                    </div>
+                    {lbData.challengers.slice(0, 25).map((c: any, i: number) => {
+                      const pct   = c.progress_pct ?? 0;
+                      const color = pct >= 75 ? '#22c55e' : pct >= 40 ? accent : '#f97316';
+                      const mood  = (MOOD as any)[c.flag] ?? '😊';
+                      return (
+                        <div key={c.handle} style={{ display: 'flex', alignItems: 'center',
+                          gap: '0.5rem', padding: '0.35rem 0',
+                          borderBottom: `1px solid ${border}` }}>
+                          <span style={{ fontSize: '0.65rem', color: '#444',
+                            minWidth: 20, textAlign: 'right', flexShrink: 0 }}>{i + 1}.</span>
+                          <span style={{ fontSize: '0.85rem', flexShrink: 0 }}>{mood}</span>
+                          <a href={`/office/${c.handle}`}
+                            style={{ flex: 1, minWidth: 0, textDecoration: 'none' }}>
+                            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#ddd',
+                              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {c.first_name || c.handle}
+                              <span style={{ fontSize: '0.62rem', color: '#555', marginLeft: '0.35rem' }}>
+                                {c.track === 'dev' ? '💻' : '📣'} {c.country}
+                              </span>
+                            </div>
+                            <div style={{ height: 3, borderRadius: 999,
+                              background: '#1e293b', overflow: 'hidden', marginTop: 3 }}>
+                              <div style={{ height: '100%', width: `${pct}%`,
+                                background: color, borderRadius: 999,
+                                transition: 'width 0.4s ease' }} />
+                            </div>
+                          </a>
+                          <span style={{ fontSize: '0.68rem', fontWeight: 700,
+                            color, flexShrink: 0 }}>{pct}%</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                <div style={{ marginTop: '0.65rem', fontSize: '0.62rem', color: '#333', textAlign: 'right' }}>
+                  {lbData.total} challengers · {lbCohort}
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ── Mood summary ── */}
