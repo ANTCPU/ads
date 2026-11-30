@@ -64,7 +64,11 @@ export function proxy(req: NextRequest) {
 
   // ── Parse session + enforce role on super-only routes ────────────────────
   try {
-    const session = JSON.parse(decodeURIComponent(cookie.value));
+    // Next.js RequestCookies already decodes cookie values before handlers
+    // see them — a second decode throws on a literal % in the session JSON
+    // (e.g. a brand containing "50%") and the catch below then treats the
+    // session as corrupt (PR #10 Change 3).
+    const session = JSON.parse(cookie.value);
 
     const isSuperOnly = SUPER_ONLY.some(p =>
       pathname === p || pathname.startsWith(p + '/')
