@@ -148,6 +148,10 @@ export default function ArenaClient() {
   const [boosted,        setBoosted]        = useState<Record<string, boolean>>({});
   const [reacted,        setReacted]        = useState<Record<string, ReactionType>>({});
   const [reactionTarget, setReactionTarget] = useState<string | null>(null);
+  const [challenger,    setChallenger]    = useState<{
+    handle: string; first_name: string; track: string;
+    flag: string; progress_pct: number; cohort: string;
+  } | null>(null);
 
   // ── Derived ───────────────────────────────────────────────────────────────
   const isSuper       = user.role === 'super' || (!!SUPER_EMAIL && user.email === SUPER_EMAIL);
@@ -195,6 +199,7 @@ export default function ArenaClient() {
     setBoosted(boostedMap);
     setReacted(reactedMap);
     loadBrandConfig();
+    loadChallenger(slug);
   }, [slug]);
 
   async function loadBrandConfig() {
@@ -212,6 +217,17 @@ export default function ArenaClient() {
       }
     } catch {}
     setConfigLoaded(true);
+  }
+
+  async function loadChallenger(s: string) {
+    try {
+      const res  = await fetch('/api/internship/challengers?view=office');
+      const data = await res.json();
+      const match = (data.challengers || []).find(
+        (c: { handle: string }) => c.handle.toLowerCase() === s.toLowerCase()
+      );
+      if (match) setChallenger(match);
+    } catch {}
   }
 
   useEffect(() => {
@@ -624,6 +640,109 @@ export default function ArenaClient() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* ── Challenger Identity Card ── */}
+        {challenger && (
+          <div style={{
+            background: 'linear-gradient(135deg, #0a0f1a, #0d1117)',
+            border: '1px solid #00e5ff30', borderRadius: '14px',
+            padding: '1.25rem', marginBottom: '1.25rem',
+            position: 'relative', overflow: 'hidden',
+          }}>
+            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px',
+              background: 'linear-gradient(90deg, #00e5ff, #7928ca, transparent)' }} />
+            <div style={{ display: 'flex', alignItems: 'flex-start',
+              justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                <div style={{ width: 48, height: 48, borderRadius: '12px',
+                  background: 'linear-gradient(135deg, #00e5ff20, #7928ca20)',
+                  border: '1px solid #00e5ff40', display: 'flex', alignItems: 'center',
+                  justifyContent: 'center', fontSize: '1.3rem', fontWeight: 800,
+                  color: '#00e5ff', flexShrink: 0 }}>
+                  {challenger.first_name[0].toUpperCase()}
+                </div>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '1rem', color: white }}>
+                    {challenger.first_name}
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center',
+                    marginTop: '0.2rem', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.68rem',
+                      color: challenger.track === 'dev' ? '#0070f3' : '#f0883e',
+                      background: challenger.track === 'dev' ? '#0070f315' : '#f0883e15',
+                      border: `1px solid ${challenger.track === 'dev' ? '#0070f330' : '#f0883e30'}`,
+                      borderRadius: '999px', padding: '0.1rem 0.5rem', fontWeight: 700 }}>
+                      {challenger.track === 'dev' ? '💻 Dev' : '📣 Marketing'}
+                    </span>
+                    <span style={{ fontSize: '0.68rem', color: '#555',
+                      background: '#1a1a1a', borderRadius: '999px', padding: '0.1rem 0.5rem' }}>
+                      {challenger.cohort}
+                    </span>
+                    {challenger.flag === 'shining' && (
+                      <span style={{ fontSize: '0.68rem', color: '#D4AF37', fontWeight: 700 }}>🌟</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <a href={`/office/${challenger.handle}`} target="_blank" rel="noopener noreferrer"
+                style={{ fontSize: '0.75rem', fontWeight: 700, color: '#00e5ff',
+                  border: '1px solid #00e5ff40', borderRadius: '8px',
+                  padding: '0.4rem 0.85rem', textDecoration: 'none',
+                  background: '#00e5ff08', flexShrink: 0 }}>
+                🏢 Office →
+              </a>
+            </div>
+            <div style={{ marginBottom: '0.85rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between',
+                alignItems: 'center', marginBottom: '0.3rem' }}>
+                <span style={{ fontSize: '0.65rem', color: '#555',
+                  textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>
+                  Challenge Progress
+                </span>
+                <span style={{ fontSize: '0.75rem', fontWeight: 800,
+                  color: challenger.progress_pct >= 75 ? '#D4AF37'
+                       : challenger.progress_pct >= 50 ? '#22c55e' : '#00e5ff' }}>
+                  {challenger.progress_pct}%
+                </span>
+              </div>
+              <div style={{ height: 6, background: '#1a1a1a', borderRadius: 3, overflow: 'hidden' }}>
+                <div style={{ height: '100%', width: `${challenger.progress_pct}%`,
+                  background: challenger.progress_pct >= 75
+                    ? 'linear-gradient(90deg, #D4AF37, #f0883e)'
+                    : challenger.progress_pct >= 50
+                    ? 'linear-gradient(90deg, #22c55e, #00e5ff)'
+                    : 'linear-gradient(90deg, #00e5ff, #7928ca)',
+                  borderRadius: 3, transition: 'width 0.6s ease' }} />
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: 0, background: '#0a0a0a',
+                border: '1px solid #1a1a1a', borderRadius: '8px',
+                padding: '0.4rem 0.75rem', fontSize: '0.72rem', color: '#555',
+                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                antcpu-ads.vercel.app/go/{challenger.handle.toLowerCase()}
+              </div>
+              <button onClick={() => navigator.clipboard.writeText(
+                  `https://antcpu-ads.vercel.app/go/${challenger.handle.toLowerCase()}`
+                )}
+                style={{ background: '#00e5ff15', border: '1px solid #00e5ff40',
+                  borderRadius: '8px', color: '#00e5ff', fontSize: '0.72rem',
+                  fontWeight: 700, padding: '0.4rem 0.75rem', cursor: 'pointer', flexShrink: 0 }}>
+                📋 Copy
+              </button>
+              <a href={`https://wa.me/?text=${encodeURIComponent(
+                  'Check out ' + challenger.first_name + "'s work: https://antcpu-ads.vercel.app/go/" + challenger.handle.toLowerCase()
+                )}`}
+                target="_blank" rel="noopener noreferrer"
+                style={{ background: '#25d36615', border: '1px solid #25d36640',
+                  borderRadius: '8px', color: '#25d366', fontSize: '0.72rem',
+                  fontWeight: 700, padding: '0.4rem 0.75rem',
+                  textDecoration: 'none', flexShrink: 0 }}>
+                WhatsApp
+              </a>
             </div>
           </div>
         )}

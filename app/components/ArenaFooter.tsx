@@ -2,6 +2,9 @@
 
 // app/components/ArenaFooter.tsx
 // ─── Arena Footer ─────────────────────────────────────────────────────────────
+// v3 (Nov 2026):
+//   — Challenge column added — internship apply, arena, office, tasks, leaderboard
+//
 // v2 (Sep 2026):
 //   — EDU column added — antcpu EDU is now a real product
 //   — MAC + Shop Builder link added to Product column
@@ -164,10 +167,18 @@ export default function ArenaFooter({
           ])}
 
           {col('EDU', [
-            { label: 'Free Classes',  href: 'https://antcpu.com/edu/'                              },
-            { label: 'Internship',    href: 'https://antcpu.io/apply/'                             },
-            { label: 'Map of Pi',     href: 'https://mapofpi.com/'                                 },
-            { label: 'chatwithmac',   href: 'https://chatwithmac.com'                              },
+            { label: 'Free Classes',  href: 'https://antcpu.com/edu/'  },
+            { label: 'Internship',    href: 'https://antcpu.io/apply/' },
+            { label: 'Map of Pi',     href: 'https://mapofpi.com/'     },
+            { label: 'chatwithmac',   href: 'https://chatwithmac.com'  },
+          ])}
+
+          {col('Challenge', [
+            { label: '⚡ Apply Now',       href: 'https://antcpu.io/apply/'    },
+            { label: '🏟 Challenge Arena', href: '/arena/antcpu'               },
+            { label: '🏢 Virtual Office',  href: '/office/Antony0'             },
+            { label: '📋 Week Tasks',      href: 'https://antcpu.io/challenge/'},
+            { label: '🏆 Leaderboard',     href: 'https://antcpu.io/leaderboard/'},
           ])}
 
           {col('Brands', [
