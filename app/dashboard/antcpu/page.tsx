@@ -14,10 +14,8 @@ import { createClient }          from '@supabase/supabase-js';
 import ArenaNav                  from '../../components/ArenaNav';
 import AdminBar                  from '../../components/AdminBar';
 import AriaModal                 from '../../components/AriaModal';
-import MessageComposer           from '../../components/MessageComposer';
 import PostsModule               from '../../modules/posts';
 import ActiveAdsModule           from '../../modules/active-ads';
-import DigestMonitor             from '../../modules/digest-monitor';
 import ArenaFlagsModule          from '../../modules/arena-flags';
 import ElevationModule           from '../../modules/elevation';
 import { clearSessionCookie }    from '../../lib/session';
@@ -63,6 +61,7 @@ export default function AntcpuDashboard() {
   const [ariaAd,       setAriaAd]       = useState<PendingAd | null>(null);
   const [arenaStats,   setArenaStats]   = useState<ArenaStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [internship,   setInternship]   = useState<any>(null);
 
   // ─── Loaders ──────────────────────────────────────────────────────────────
 
@@ -87,6 +86,14 @@ export default function AntcpuDashboard() {
     setStatsLoading(false);
   }, []);
 
+  const loadInternship = useCallback(async () => {
+    try {
+      const res  = await fetch('/api/internship/health');
+      const data = await res.json();
+      setInternship(data);
+    } catch {}
+  }, []);
+
   useEffect(() => {
     const stored = localStorage.getItem('arena_user');
     if (!stored) { router.push('/'); return; }
@@ -96,7 +103,7 @@ export default function AntcpuDashboard() {
       setUser(u);
     } catch { router.push('/'); return; }
     setHydrated(true);
-    Promise.all([loadPending(), loadStats()]);
+    Promise.all([loadPending(), loadStats(), loadInternship()]);
   }, [loadPending, loadStats]);
 
   // ─── Ad handlers ──────────────────────────────────────────────────────────
@@ -203,12 +210,27 @@ export default function AntcpuDashboard() {
         </div>
 
         {/* Stat grid row 2 */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem', marginBottom: '1.25rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem', marginBottom: '0.75rem' }}>
           {[
             { label: 'Clicks',      value: statsLoading ? '…' : (arenaStats?.totalClicks?.toLocaleString()    ?? '—'), color: G.blue    },
             { label: 'Shares',      value: statsLoading ? '…' : (arenaStats?.totalShares?.toLocaleString()    ?? '—'), color: G.green   },
             { label: 'Reactions',   value: statsLoading ? '…' : (arenaStats?.totalReactions?.toLocaleString() ?? '—'), color: '#ff0080' },
             { label: 'Advertisers', value: statsLoading ? '…' : (arenaStats?.totalAdvertisers ?? '—'),                 color: G.gold    },
+          ].map(s => (
+            <div key={s.label} style={{ background: G.card2, border: `1px solid ${G.border}`, borderRadius: '10px', padding: '0.75rem', textAlign: 'center' }}>
+              <div style={{ fontSize: '1.3rem', fontWeight: 800, color: s.color, lineHeight: 1 }}>{s.value}</div>
+              <div style={{ fontSize: '0.6rem', color: G.muted, textTransform: 'uppercase', letterSpacing: '0.08em', marginTop: '0.3rem' }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Internship stats row */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem', marginBottom: '1.25rem' }}>
+          {[
+            { label: 'Challengers',  value: internship?.cohort?.total        ?? '—', color: '#00e5ff' },
+            { label: 'Avg Progress', value: internship?.cohort?.avg_progress != null ? `${internship.cohort.avg_progress}%` : '—', color: G.orange },
+            { label: 'At Risk',      value: internship?.ai?.needs_attention?.length ?? '—', color: (internship?.ai?.needs_attention?.length ?? 0) > 0 ? G.red : G.muted },
+            { label: 'Dec Signups',  value: internship?.next_cohort?.signups  ?? '—', color: G.gold  },
           ].map(s => (
             <div key={s.label} style={{ background: G.card2, border: `1px solid ${G.border}`, borderRadius: '10px', padding: '0.75rem', textAlign: 'center' }}>
               <div style={{ fontSize: '1.3rem', fontWeight: 800, color: s.color, lineHeight: 1 }}>{s.value}</div>
@@ -249,18 +271,6 @@ export default function AntcpuDashboard() {
           )}
           <button onClick={() => router.push('/create-ad')} style={{ background: G.orange, border: 'none', borderRadius: '8px', color: '#000', fontWeight: 700, fontSize: '0.75rem', padding: '0.5rem 0.85rem', cursor: 'pointer' }}>📢 Create Ad</button>
           <button onClick={() => router.push('/dashboard/admin')} style={{ background: 'transparent', border: `1px solid ${G.border2}`, borderRadius: '8px', color: G.muted, fontWeight: 700, fontSize: '0.75rem', padding: '0.5rem 0.85rem', cursor: 'pointer' }}>⚡ Admin →</button>
-        </div>
-      </div>
-
-      {/* ── TEAM CARD ── */}
-      <div style={{ ...sectionCard, padding: '1rem 1.25rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <span style={{ fontSize: '1.5rem' }}>⚡</span>
-          <div>
-            <div style={{ fontWeight: 700, color: G.text }}>Antony Ciccone</div>
-            <div style={{ fontSize: '0.75rem', color: G.muted }}>{user.email} · Founder & Admin</div>
-          </div>
-          <span style={{ marginLeft: 'auto', fontSize: '0.72rem', color: G.green, fontWeight: 700 }}>✅ Super Admin</span>
         </div>
       </div>
 
@@ -318,16 +328,6 @@ export default function AntcpuDashboard() {
       {/* ── ACTIVE ADS MODULE ── */}
       <ActiveAdsModule supabase={supabase} onStatsRefresh={loadStats} />
 
-      {/* ── SEND MESSAGE ── */}
-      <div style={sectionCard}>
-        <div style={{ fontWeight: 700, fontSize: '0.88rem', color: G.text, marginBottom: '0.2rem' }}>✉️ Send Message</div>
-        <div style={{ fontSize: '0.72rem', color: G.muted, marginBottom: '1rem' }}>Sends directly to any user's in-app envelope — appears instantly</div>
-        <MessageComposer dark={true} />
-      </div>
-
-      {/* ── DIGEST MONITOR MODULE ── */}
-      <DigestMonitor supabase={supabase} />
-
       {/* ── ARENA FLAGS MODULE ── */}
       <ArenaFlagsModule />
 
@@ -338,6 +338,172 @@ export default function AntcpuDashboard() {
       <div style={sectionCard}>
         <PostsModule {...moduleCtx} />
       </div>
+
+      {/* ── CHALLENGE COMMAND SECTION ── */}
+      {internship && (
+        <div style={{ ...sectionCard, position: 'relative', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px',
+            background: 'linear-gradient(90deg, #00e5ff, #7928ca, transparent)' }} />
+
+          {/* Header */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#00e5ff' }}>
+                ⚡ Challenge Command
+              </div>
+              <div style={{ fontSize: '0.7rem', color: G.muted, marginTop: '0.1rem' }}>
+                {internship.calendar?.is_active
+                  ? `Day ${internship.calendar.day} · Week ${internship.calendar.week} · ${internship.calendar.week_name} · ${internship.calendar.cohort}`
+                  : `${internship.calendar?.cohort ?? '—'} · Closed`}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+              {internship.next_cohort && (
+                <span style={{ fontSize: '0.68rem', color: '#00e5ff',
+                  background: '#00e5ff10', border: '1px solid #00e5ff30',
+                  borderRadius: '999px', padding: '0.2rem 0.65rem', fontWeight: 700 }}>
+                  🗓 {internship.next_cohort.cohort} opens in {internship.next_cohort.opens_in_days}d
+                </span>
+              )}
+              <button onClick={loadInternship}
+                style={{ background: 'none', border: `1px solid ${G.border2}`,
+                  borderRadius: '6px', color: G.muted, fontSize: '0.65rem',
+                  padding: '0.2rem 0.5rem', cursor: 'pointer' }}>
+                ↻
+              </button>
+            </div>
+          </div>
+
+          {/* Mood + track row */}
+          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+            <div style={{ flex: 1, minWidth: '120px', background: G.card2,
+              border: `1px solid ${G.border}`, borderRadius: '8px',
+              padding: '0.6rem 0.85rem' }}>
+              <div style={{ fontSize: '0.6rem', color: G.muted, textTransform: 'uppercase',
+                letterSpacing: '0.08em', marginBottom: '0.35rem', fontWeight: 700 }}>Mood</div>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                {(internship.cohort?.mood_summary || []).filter((m: any) => m.count > 0).map((m: any) => (
+                  <span key={m.flag} style={{ fontSize: '0.82rem' }}>
+                    {m.emoji}<span style={{ fontSize: '0.65rem', color: G.muted, marginLeft: '0.15rem' }}>{m.count}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div style={{ flex: 1, minWidth: '120px', background: G.card2,
+              border: `1px solid ${G.border}`, borderRadius: '8px',
+              padding: '0.6rem 0.85rem' }}>
+              <div style={{ fontSize: '0.6rem', color: G.muted, textTransform: 'uppercase',
+                letterSpacing: '0.08em', marginBottom: '0.35rem', fontWeight: 700 }}>Tracks</div>
+              <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <span style={{ fontSize: '0.78rem', color: '#0070f3', fontWeight: 700 }}>
+                  💻 {internship.cohort?.tracks?.dev ?? 0}
+                </span>
+                <span style={{ fontSize: '0.78rem', color: G.orange, fontWeight: 700 }}>
+                  📣 {internship.cohort?.tracks?.marketing ?? 0}
+                </span>
+              </div>
+            </div>
+            <div style={{ flex: 1, minWidth: '120px', background: G.card2,
+              border: `1px solid ${G.border}`, borderRadius: '8px',
+              padding: '0.6rem 0.85rem' }}>
+              <div style={{ fontSize: '0.6rem', color: G.muted, textTransform: 'uppercase',
+                letterSpacing: '0.08em', marginBottom: '0.35rem', fontWeight: 700 }}>Office</div>
+              <div style={{ fontSize: '0.78rem', color: G.muted }}>
+                <span style={{ color: G.text, fontWeight: 700 }}>{internship.presence?.office_posts_today ?? 0}</span> today
+                {' · '}
+                <span style={{ color: G.text, fontWeight: 700 }}>{internship.presence?.office_total ?? 0}</span> total
+              </div>
+            </div>
+          </div>
+
+          {/* At-risk challengers */}
+          {(internship.ai?.needs_attention?.length ?? 0) > 0 && (
+            <div style={{ marginBottom: '1rem' }}>
+              <div style={{ fontSize: '0.72rem', color: G.red, fontWeight: 700,
+                marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                😟 At Risk — {internship.ai.needs_attention.length} challenger{internship.ai.needs_attention.length !== 1 ? 's' : ''}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {internship.ai.needs_attention.map((c: any) => (
+                  <div key={c.handle} style={{ display: 'flex', alignItems: 'center',
+                    gap: '0.6rem', background: '#1a0808',
+                    border: `1px solid ${G.red}25`, borderRadius: '8px',
+                    padding: '0.5rem 0.75rem' }}>
+                    <span style={{ fontSize: '0.82rem' }}>{c.mood}</span>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: G.text, flex: 1 }}>
+                      {c.first_name}
+                    </span>
+                    <span style={{ fontSize: '0.65rem', color: c.track === 'dev' ? '#0070f3' : G.orange }}>
+                      {c.track === 'dev' ? '💻' : '📣'}
+                    </span>
+                    <span style={{ fontSize: '0.65rem', color: G.muted }}>
+                      {c.progress}% · {c.hrs_since}h ago
+                    </span>
+                    <a href={`/office/${c.handle}`} target="_blank" rel="noopener noreferrer"
+                      style={{ fontSize: '0.65rem', color: '#00e5ff',
+                        textDecoration: 'none', fontWeight: 700 }}>
+                      Office →
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Shining challengers */}
+          {(internship.ai?.shining?.length ?? 0) > 0 && (
+            <div style={{ marginBottom: '1rem' }}>
+              <div style={{ fontSize: '0.72rem', color: G.gold, fontWeight: 700, marginBottom: '0.4rem' }}>
+                🌟 Shining — {internship.ai.shining.join(', ')}
+              </div>
+            </div>
+          )}
+
+          {/* Recommended actions */}
+          {(internship.ai?.recommended_actions?.length ?? 0) > 0 && (
+            <div style={{ marginBottom: '1rem' }}>
+              <div style={{ fontSize: '0.6rem', color: G.muted, textTransform: 'uppercase',
+                letterSpacing: '0.08em', fontWeight: 700, marginBottom: '0.4rem' }}>
+                Recommended Actions
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                {internship.ai.recommended_actions.map((action: string, i: number) => (
+                  <div key={i} style={{ fontSize: '0.75rem', color: G.muted,
+                    padding: '0.4rem 0.65rem', background: G.card2,
+                    border: `1px solid ${G.border}`, borderRadius: '6px',
+                    display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
+                    <span style={{ color: G.orange, flexShrink: 0 }}>→</span>
+                    <span>{action}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Quick links */}
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap',
+            paddingTop: '0.75rem', borderTop: `1px solid ${G.border}` }}>
+            {[
+              { label: '🏢 Office',     href: '/office/Antony0'          },
+              { label: '🏟 Arena',      href: '/arena/antcpu'            },
+              { label: '📋 Health API', href: '/api/internship/health'   },
+              { label: '🏆 Leaderboard',href: 'https://antcpu.io/leaderboard/' },
+              { label: '⚡ Apply',      href: 'https://antcpu.io/apply/' },
+            ].map(({ label, href }) => (
+              <a key={href} href={href}
+                target={href.startsWith('http') ? '_blank' : '_self'}
+                rel="noopener noreferrer"
+                style={{ background: G.card2, border: `1px solid ${G.border2}`,
+                  borderRadius: '6px', padding: '0.3rem 0.65rem',
+                  fontSize: '0.72rem', color: G.muted,
+                  textDecoration: 'none', fontWeight: 600 }}>
+                {label}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── ADMIN FOOTER ── */}
       <div style={{ ...sectionCard, marginTop: '1rem', position: 'relative', overflow: 'hidden' }}>
@@ -357,6 +523,7 @@ export default function AntcpuDashboard() {
               { label: '🗺️ Map of Pi',  path: '/dashboard/mapofpi'     },
               { label: '🏆 Leaderboard',path: '/dashboard/leaderboard' },
               { label: '📸 Photography',path: '/dashboard/photography' },
+              { label: '⚡ Challenge',  path: '/office/Antony0'         },
             ].map(({ label, path }) => (
               <button key={path} onClick={() => router.push(path)}
                 style={{ background: G.card2, border: `1px solid ${G.border2}`, borderRadius: '6px', padding: '0.3rem 0.65rem', fontSize: '0.72rem', color: G.muted, cursor: 'pointer', fontWeight: 600 }}>
