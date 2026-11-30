@@ -29,6 +29,7 @@ export default function ActiveAdsModule({ supabase, onStatsRefresh }: Props) {
   const [editForm,    setEditForm]    = useState<EditForm>({ title: '', description: '', url: '' });
   const [savingId,    setSavingId]    = useState<string | null>(null);
   const [recalcing,   setRecalcing]   = useState(false);
+  const [search,      setSearch]      = useState('');
 
   const load = useCallback(async () => {
     const [{ data: active }, { data: archived }] = await Promise.all([
@@ -63,6 +64,13 @@ export default function ActiveAdsModule({ supabase, onStatsRefresh }: Props) {
     setEditingId(null); await load(); setSavingId(null);
   }
 
+  const filteredAds = search.trim()
+    ? activeAds.filter(ad =>
+        ad.brand.toLowerCase().includes(search.toLowerCase()) ||
+        ad.title.toLowerCase().includes(search.toLowerCase())
+      )
+    : activeAds;
+
   async function recalcRankings() {
     if (!activeAds.length) return;
     setRecalcing(true);
@@ -73,9 +81,16 @@ export default function ActiveAdsModule({ supabase, onStatsRefresh }: Props) {
   return (
     <div style={sectionCard}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
         <div>
-          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: G.text }}>📋 Active Ads ({activeAds.length})</div>
+          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: G.text }}>
+            📋 Active Ads ({activeAds.length})
+            {search && filteredAds.length !== activeAds.length && (
+              <span style={{ marginLeft: '0.4rem', fontSize: '0.68rem', color: G.muted }}>
+                — {filteredAds.length} match
+              </span>
+            )}
+          </div>
           <div style={{ fontSize: '0.72rem', color: G.muted }}>Edit or archive — Scout recalculates on next interaction</div>
         </div>
         <button onClick={recalcRankings} disabled={recalcing || !activeAds.length}
@@ -84,13 +99,42 @@ export default function ActiveAdsModule({ supabase, onStatsRefresh }: Props) {
         </button>
       </div>
 
+      {/* Search bar */}
+      <div style={{ position: 'relative', marginBottom: '0.85rem' }}>
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search brands or ad titles…"
+          style={{
+            width: '100%', boxSizing: 'border-box',
+            background: G.card2, border: `1px solid ${search ? G.orange + '60' : G.border2}`,
+            borderRadius: '8px', padding: '0.55rem 2.25rem 0.55rem 0.85rem',
+            fontSize: '0.82rem', color: G.text, outline: 'none',
+            fontFamily: 'system-ui, sans-serif',
+            transition: 'border-color 0.15s',
+          }}
+        />
+        {search ? (
+          <button onClick={() => setSearch('')} style={{
+            position: 'absolute', right: '0.6rem', top: '50%', transform: 'translateY(-50%)',
+            background: 'none', border: 'none', color: G.muted, cursor: 'pointer',
+            fontSize: '0.85rem', lineHeight: 1, padding: 0,
+          }}>✕</button>
+        ) : (
+          <span style={{
+            position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)',
+            fontSize: '0.78rem', color: G.dim, pointerEvents: 'none',
+          }}>🔍</span>
+        )}
+      </div>
+
       {/* Active list */}
       <div style={{ maxHeight: '400px', overflowY: 'auto', paddingRight: '0.25rem', scrollbarWidth: 'thin', scrollbarColor: `${G.border2} transparent` } as any}>
-        {activeAds.length === 0 ? (
+        {filteredAds.length === 0 ? (
           <div style={{ color: G.muted, fontSize: '0.82rem', padding: '1rem 0' }}>No active ads.</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            {activeAds.map(ad => {
+            {filteredAds.map(ad => {
               const isEditing = editingId === ad.id;
               const isConfirm = confirmId === ad.id;
               const isBusy    = archivingId === ad.id || savingId === ad.id;
