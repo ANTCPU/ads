@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
   const nextCohort = nextCohortRow?.cohort ?? null;
 
   // Parallel fetch — current cohort + next cohort + next cohort signup count
-  const [currentRes, nextRes, signupRes] = await Promise.all([
+  const [currentRes, nextRes, signupRes, clockRes] = await Promise.all([
     supabase
       .from('cohort_snapshots')
       .select('cohort, started_at, closed_at')
@@ -81,6 +81,10 @@ export async function GET(req: NextRequest) {
       .from('challengers')
       .select('id', { count: 'exact', head: true })
       .eq('cohort', nextCohort) : Promise.resolve({ count: 0, error: null }),
+    supabase
+      .from('challenge_clock')
+      .select('cohort, cohort_type, started_at, closed_at, is_active')
+      .order('started_at', { ascending: true }),
   ]);
 
   if (currentRes.error || !currentRes.data) {
@@ -150,6 +154,7 @@ export async function GET(req: NextRequest) {
       entry_open: entryOpen,
       cohort: data.cohort,
       next_cohort: nextCohortBlock,
+      _all_cohorts: (clockRes.data ?? []),
     },
     { headers: CORS }
   );
