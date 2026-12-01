@@ -247,23 +247,29 @@ export default function AgentsModule({ slug, ads, user, isSuper }: ModuleContext
       isSuper ? 'User is super admin.' : '',
     ].filter(Boolean).join(' · ');
 
+    // Route map — each agent has its own deterministic endpoint
+    const AGENT_ENDPOINTS: Record<string, { url: string; buildBody: (msg: string, ctx: string) => object }> = {
+      aria:   { url: '/api/agents/aria',   buildBody: (msg) => ({ title: msg, description: msg, url: '', category: '' }) },
+      scout:  { url: '/api/agents/scout',  buildBody: (msg) => ({ brand: user.brand || slug, email: user.email || '' }) },
+      herald: { url: '/api/agents/herald', buildBody: (msg) => ({ view: msg }) },
+      ledger: { url: '/api/agents/ledger', buildBody: (msg) => ({ scope: msg || 'Full Arena' }) },
+      mac:    { url: '/api/agents/mac',    buildBody: (msg, ctx) => ({ brand: user.brand || slug, product: msg, audience: 'Pi Network users', goal: msg, tone: 'Community-focused' }) },
+      antcpu: { url: '/api/agents/ledger', buildBody: (msg) => ({ scope: 'Full Arena' }) },
+    };
+
     try {
-      const res = await fetch('/api/agents/run', {
+      const ep = AGENT_ENDPOINTS[agent.id];
+      const res = await fetch(ep ? ep.url : '/api/agents/ledger', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt:  `${context}\n\nUser: ${userMsg}`,
-          botId:   agent.botId,
-          channel: `module-agents-${agent.id}`,
-          email:   user.email,
-        }),
+        body: JSON.stringify(ep ? ep.buildBody(userMsg, context) : { scope: userMsg }),
       });
       const data = await res.json();
       setMessages(prev => ({
         ...prev,
         [key]: [...(prev[key] || []), {
           role:    'agent',
-          content: data.result || 'No response.',
+          content: data.output || data.result || JSON.stringify(data, null, 2),
           agent:   agent.name,
           icon:    agent.icon,
         }],
@@ -300,20 +306,24 @@ export default function AgentsModule({ slug, ads, user, isSuper }: ModuleContext
       ));
 
       try {
-        const res = await fetch('/api/agents/run', {
+        // Map bot index to ANT pod id
+        const podId = `ant-0${bot.id < 9 ? bot.id + 1 : 10}`.replace('ant-011','ant-10').replace('ant-010','ant-10');
+        const res = await fetch('/api/agents/ant', {
           method:  'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            prompt:  bot.task,
-            botId:   0,
-            channel: `antbot-${bot.channel.toLowerCase().replace(/\s+/g, '-')}`,
-            email:   user.email,
+            brand:   ctx.brand || user.brand || slug,
+            type:    (ctx as any).shopType || 'products and services',
+            country: ctx.country || 'Global',
+            pod:     podId,
+            podName: bot.name,
+            podRole: bot.channel,
           }),
         });
         const data = await res.json();
         setBots(prev => prev.map(b =>
           b.id === bot.id
-            ? { ...b, status: 'complete', output: data.result || 'Done.', tokens: data.tokens || 0 }
+            ? { ...b, status: 'complete', output: data.output || 'Done.', tokens: 0 }
             : b
         ));
       } catch {
