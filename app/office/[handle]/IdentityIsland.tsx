@@ -13,7 +13,7 @@ type PageView = { page: string; ref: string; ts: string; email: string | null; h
 const ADMIN_LINKS = [
   { label: '⚡ Command Centre', href: '/dashboard/antcpu' },
   { label: '👥 Users',          href: '/dashboard/users'  },
-  { label: '🤖 Agents',         href: '/dashboard/agents' },
+  { label: '🤖 Agents',         href: '/agents'           },
   { label: '🏆 Leaderboard',    href: '/champions'        },
   { label: '🏟 Arena',          href: '/arena'            },
   { label: '🦋 Collab Hub',     href: '/internship/collab'},

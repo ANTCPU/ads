@@ -68,10 +68,14 @@ async function getOfficeData(handle: string) {
       stack:           data.stack   ?? null,
       channels:        data.channels ?? null,
       github_handle:   data.github_handle ?? null,
-      cutoff_status:   data.cutoff_status ?? null,
+      cutoff_status:   data.cutoff_status   ?? null,
       elevation_level: data.elevation_level ?? null,
-      is_captain:      data.is_captain ?? false,
-      banner_url:      data.banner_url ?? null,
+      is_captain:      data.is_captain      ?? false,
+      banner_url:      data.banner_url      ?? null,
+      cohort_short:    data.cohort_short    ?? null,
+      profile_type:    data.profile_type    ?? null,
+      profile_complete: data.profile_complete ?? null,
+      email:           data.email           ?? '',
     };
   } catch {
     return null;

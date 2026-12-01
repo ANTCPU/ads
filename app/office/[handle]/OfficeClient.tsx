@@ -749,8 +749,8 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
   const flag = safeFlag(data.flag);
 
   // ── Track bg — elevation 99 gets cream, marketing gets gradient, dev stays flat
-  const isTeam = (data as any).profile_type === 'team' ||
-                 (data as any).profile_type === 'founder' ||
+  const isTeam = data.profile_type === 'team' ||
+                 data.profile_type === 'founder' ||
                  data.badges.some((b: string) =>
                    b.toLowerCase().includes('mentor') ||
                    b.toLowerCase().includes('founder') ||
@@ -957,7 +957,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
                     className="text-xs px-2 py-0.5 rounded-full font-bold"
                     style={{ background: theme.accent, color: '#000' }}
                   >
-                    {(data as any).profile_type === 'founder'
+                    {data.profile_type === 'founder'
                       ? '⚡ antcpu Founder'
                       : data.track === 'dev'
                         ? '💻 antcpu Team · Dev'
@@ -996,18 +996,18 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
 
                     {/* ── Office Banner ── */}
           <OfficeBanner
-            bannerUrl={(data as any).banner_url}
-            bannerLink={(data as any).banner_link ?? null}
+            bannerUrl={data.banner_url}
+            bannerLink={null}
             name={data.name}
             accent={theme.accent}
               border={theme.border}
             teamId={data.team_id}
             isCaptain={data.is_captain}
-            captainTeam={(data as any).captain_team}
+            captainTeam={data.captain_team}
             track={data.track}
             brandSlug={data.brand_slug}
             progressPct={data.progress_pct}
-            bannerUnlocked={(data as any).banner_unlocked ?? false}
+            bannerUnlocked={data.banner_unlocked ?? false}
             isOwner={isOwner}
             challengerId={data.id}
           />
@@ -1119,11 +1119,11 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
             subtext={theme.subtext}
             isElevated={isTeam}
             myInternId={data.intern_id ?? ''}
-            isFounder={isTeam && ((data as any).profile_type === 'founder' || (data as any).access_level === 'founder')}
+            isFounder={isTeam && (data.profile_type === 'founder' || data.profile_type === 'founder')}
           />
 
           {/* ── Founder Dashboard — founder only ── */}
-          {isTeam && (data as any).profile_type === 'founder' && (
+          {isTeam && data.profile_type === 'founder' && (
             <FounderDashboard
               accent={theme.accent}
               border={theme.border}
@@ -1132,7 +1132,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
           )}
 
           {/* ── Mentor Dashboard — team (non-founder) only ── */}
-          {isTeam && (data as any).profile_type !== 'founder' && (
+          {isTeam && data.profile_type !== 'founder' && (
             <MentorDashboard
               data={data}
               accent={theme.accent}

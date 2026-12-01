@@ -33,6 +33,10 @@ export type OfficeData = {
   email: string;
   links: Record<string, string> | null;
   cohort: string;
+  cohort_short?: string | null;
+  profile_complete?: boolean | null;
+  profile_type?: string | null;
+  ad?: { id: string; title: string; description: string; url: string; category: string } | null;
   is_captain: boolean | null;
   team_id: string | null;
   captain_team: string | null;
