@@ -100,16 +100,16 @@ export const FLAG_DEFAULTS: Omit<FeatureFlag, 'enabled'>[] = [
     label:       'Theme: Fall 🍂',
     description: 'Activates the Fall season theme — warm amber gradient tint on html background. Season 1. Sep 22 → Dec 21.',
     version:     'beta',
-    status:      'testing',
-    notes:       'Current season — Sep 22 → Dec 21. Default h1: 🍂. Month overrides: Oct 🎃 Nov 🦃 Dec 🎄.',
+    status:      'off',
+    notes:       'Season 1 — Sep 22 → Dec 21. Default h1: 🍂. Month overrides: Oct 🎃 Nov 🦃 Dec 🎄.',
   },
   {
     id:          'theme-winter',
     label:       'Theme: Winter ❄️',
     description: 'Activates the Winter season theme — cool blue-black gradient tint. Season 2. Dec 22 → Mar 19.',
     version:     'beta',
-    status:      'off',
-    notes:       'Season 2 — Dec 22 → Mar 19. Default h1: ❄️. Month overrides: Jan 🎉 Feb ❤️ Mar 🍀.',
+    status:      'on',
+    notes:       'Current season — Dec 22 → Mar 19. Default h1: ❄️. Month overrides: Jan 🎉 Feb ❤️ Mar 🍀.',
   },
   {
     id:          'theme-spring',
@@ -171,10 +171,10 @@ export const FLAG_DEFAULTS: Omit<FeatureFlag, 'enabled'>[] = [
   {
     id:          'theme-december',
     label:       'Month: December 🎄',
-    description: 'H1 emoji shows 🎄 instead of season default 🍂. Requires theme-fall ON.',
+    description: 'H1 emoji shows 🎄 instead of season default ❄️. Requires theme-winter ON.',
     version:     'month',
-    status:      'off',
-    notes:       'Override: 🎄 Christmas Tree. Season default: 🍂 Leaf. Flip ON Dec 1, OFF Dec 22 when winter starts.',
+    status:      'on',
+    notes:       'Override: 🎄 Christmas Tree. Season default: ❄️ Snowflake. Flip OFF Dec 22 when winter starts.',
   },
   {
     id:          'theme-january',
@@ -396,22 +396,119 @@ export const FLAG_DEFAULTS: Omit<FeatureFlag, 'enabled'>[] = [
     id:          'antbot-assignment',
     label:       'Antbot Assignment',
     description: 'When a Map of Pi champion launches, 10 antbots are automatically assigned to their ad.',
-    version:     'v1testing',
-    status:      'off',
+    version:     'v1',
+    status:      'on',
+    notes:       'ANT pods live — /api/agents/ant. 10 bots per champion.',
   },
   {
     id:          'mac-agent',
     label:       'MAC Agent',
     description: 'Activates the M.A.C. AI companion dedicated to Map of Pi users.',
-    version:     'v1testing',
-    status:      'off',
+    version:     'v1',
+    status:      'on',
+    notes:       'MAC agent live — /api/agents/mac. Deterministic, no Gemini needed.',
   },
   {
     id:          'ledger-agent',
     label:       'Ledger Agent',
     description: 'Activates the Ledger analytics agent — Arena-wide numbers on demand.',
-    version:     'v1testing',
+    version:     'v1',
+    status:      'on',
+    notes:       'Ledger agent live — /api/agents/ledger. Full Arena stats on demand.',
+  },
+
+  // ── v1 — new modules (Dec 2026) ──────────────────────────────────────────
+
+  {
+    id:          'module-agents',
+    label:       'Module: Agents Hub',
+    description: 'The Agents Hub module — chat with all 6 agents + run antbot pod. Standard tier.',
+    version:     'v1',
+    status:      'on',
+  },
+  {
+    id:          'module-world-map',
+    label:       'Module: World Map',
+    description: 'Live ad locations pinned on a world map. Basic tier.',
+    version:     'v1',
+    status:      'on',
+  },
+  {
+    id:          'module-media',
+    label:       'Module: Media',
+    description: 'AI-generated images for ads — gallery + generate. Standard tier.',
+    version:     'v1',
+    status:      'on',
+  },
+  {
+    id:          'module-tv',
+    label:       'Module: TV & Media',
+    description: 'Live streaming, media gallery, YouTube — standard tier.',
+    version:     'v1',
+    status:      'on',
+  },
+  {
+    id:          'module-challenge-cohort',
+    label:       'Module: Challenge Cohort',
+    description: 'Live cohort status — challengers, progress, mood, next cohort.',
+    version:     'v1',
+    status:      'on',
+  },
+  {
+    id:          'module-challenge-leaderboard',
+    label:       'Module: Challenge Leaderboard',
+    description: 'Top challengers ranked by progress — links to each office.',
+    version:     'v1',
+    status:      'on',
+  },
+  {
+    id:          'module-challenge-ad-builder',
+    label:       'Module: Challenge Ad Builder',
+    description: 'Submit brand ad to the Arena — Aria reviews within 24h.',
+    version:     'v1',
+    status:      'on',
+  },
+
+  // ── v1 — search ───────────────────────────────────────────────────────────
+
+  {
+    id:          'global-search',
+    label:       '🔍 Global Search',
+    description: 'Search bar in ArenaNav — searches ads, brands, challengers via search_results table.',
+    version:     'v1',
+    status:      'on',
+  },
+  {
+    id:          'search-index-sync',
+    label:       '🔄 Search Index Sync',
+    description: 'Auto-resyncs profiles + ads into search_results on update via /api/search/sync.',
+    version:     'v1',
     status:      'off',
+    notes:       'Wire: call after ad approval + profile update. POST /api/search/sync.',
+  },
+
+  // ── v1 — office features ──────────────────────────────────────────────────
+
+  {
+    id:          'office-bio-prompt',
+    label:       '✏️ Office Bio Prompt',
+    description: 'Shows owner a dashed prompt to add bio when bio is empty. Links to dashboard.',
+    version:     'v1',
+    status:      'on',
+  },
+  {
+    id:          'office-mentor-leaderboard',
+    label:       '📊 Office Mentor Leaderboard',
+    description: 'Progress leaderboard in MentorDashboard — cohort tabs, ranked by progress.',
+    version:     'v1',
+    status:      'on',
+  },
+  {
+    id:          'office-gate-links',
+    label:       '🔗 Office Gate Links',
+    description: 'Week 1 checklist gates are clickable links — track-aware dev/marketing routing.',
+    version:     'v1',
+    status:      'on',
   },
 
   // ── v2 — planned ──────────────────────────────────────────────────────────
@@ -474,6 +571,23 @@ export const FLAG_DEFAULTS: Omit<FeatureFlag, 'enabled'>[] = [
     version:     'v2',
     status:      'off',
     notes:       'Flip when signup activity picks up. Affects CreateAdDrawer and create-ad module.',
+  },
+
+  {
+    id:          'mac-proactive',
+    label:       '🗺️ MAC Proactive Triggers',
+    description: 'MAC sends proactive messages to Pi champions — welcome, nudge, milestone. Herald-routed.',
+    version:     'v2',
+    status:      'off',
+    notes:       'Build mac proactive trigger logic before flipping ON.',
+  },
+  {
+    id:          'arena-flags-add-flag',
+    label:       '➕ Arena Flags: Add New Flag',
+    description: 'Adds an inline form to the Arena Flags module to insert new flags without touching code.',
+    version:     'v2',
+    status:      'off',
+    notes:       'Build inline add-flag form in arena-flags module.',
   },
 
   // ── v2testing ─────────────────────────────────────────────────────────────

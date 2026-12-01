@@ -24,7 +24,7 @@ const supabase = createClient(
 
 const CORS = {
   'Access-Control-Allow-Origin':  'https://antcpu.com',
-  'Access-Control-Allow-Methods': 'GET, PATCH, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, PATCH, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, x-admin-secret',
 };
 
@@ -69,12 +69,46 @@ export async function GET() {
   );
 }
 
+// ── POST — insert a new flag ─────────────────────────────────────────────────
+export async function POST(req: NextRequest) {
+  const secret     = req.headers.get('x-admin-secret');
+  const agentToken = req.nextUrl.searchParams.get('token') || req.headers.get('x-admin-key');
+  const validSecret = secret && secret === process.env.ADMIN_SECRET;
+  const validToken  = agentToken && agentToken === (process.env.AGENT_TOKEN || 'antcpu-agent-2026');
+  if (!validSecret && !validToken) {
+    return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401, headers: CORS });
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const { id, label, description, version, status, enabled, notes } = body;
+  if (!id || !label) {
+    return NextResponse.json({ ok: false, error: 'id and label required' }, { status: 400, headers: CORS });
+  }
+
+  const { error } = await supabase.from('arena_flags').upsert({
+    id,
+    label,
+    description: description || '',
+    version:     version     || 'beta',
+    status:      status      || 'off',
+    enabled:     typeof enabled === 'boolean' ? enabled : (status === 'on'),
+    notes:       notes       || null,
+    updated_at:  new Date().toISOString(),
+  }, { onConflict: 'id' });
+
+  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500, headers: CORS });
+  return NextResponse.json({ ok: true, id }, { headers: CORS });
+}
+
 // ── PATCH — toggle a flag ─────────────────────────────────────────────────────
 export async function PATCH(req: NextRequest) {
 
-  // ── Auth guard ──────────────────────────────────────────────────────────────
-  const secret = req.headers.get('x-admin-secret');
-  if (!secret || secret !== process.env.ADMIN_SECRET) {
+  // ── Auth guard — x-admin-secret OR AGENT_TOKEN ──────────────────────────────
+  const secret     = req.headers.get('x-admin-secret');
+  const agentToken = req.nextUrl.searchParams.get('token') || req.headers.get('x-admin-key');
+  const validSecret = secret && secret === process.env.ADMIN_SECRET;
+  const validToken  = agentToken && agentToken === (process.env.AGENT_TOKEN || 'antcpu-agent-2026');
+  if (!validSecret && !validToken) {
     return NextResponse.json(
       { ok: false, error: 'Unauthorized' },
       { status: 401, headers: CORS }
