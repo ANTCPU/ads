@@ -83,7 +83,7 @@ const GATES: Record<string, {
   d5:  { pct: 22,  week: 1, label: 'First Submission Made',         icon: '📤' },
   d6:  { pct: 24,  week: 1, label: 'Gave Peer Feedback',            icon: '💬' },
   d7:  { pct: 25,  week: 1, label: 'Week 1 Reflection Done',        icon: '🔭' },
-  d6b: { pct: 24,  week: 1, label: 'Community Post — What I Love',  icon: '💛' },
+  d6b: { pct: 26,  week: 1, label: 'Community Post — What I Love',  icon: '💛' },
   // Week 2 — Creator — unlocks Day 8
   d8:  { pct: 30,  week: 2, label: 'Week 2 Brief Reviewed',         icon: '⚡' },
   d9:  { pct: 35,  week: 2, label: 'Research & Analysis Done',      icon: '🔍' },
@@ -283,7 +283,7 @@ export async function POST(req: NextRequest) {
           role_title:       newRole,
           last_seen_at:     new Date().toISOString(),
           ...(newPct >= 75  ? { banner_unlocked: true }      : {}),
-          ...(newPct >= 80  ? { arena_boost_unlocked: true } : {}),
+          ...(newPct >= 20  ? { arena_boost_unlocked: true } : {}),
           ...(newPct >= 95  ? { cv_public: true }            : {}),
           ...(newPct >= 100 ? { is_graduate: true }          : {}),
         })
