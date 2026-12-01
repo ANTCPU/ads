@@ -30,6 +30,7 @@ export type OfficeData = {
   stack: string | null;
   channels: string | null;
   bio: string | null;
+  email: string;
   links: Record<string, string> | null;
   cohort: string;
   is_captain: boolean | null;

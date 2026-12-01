@@ -642,6 +642,42 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
 
+  // ── EDU progress — auto-fetched for owner ────────────────────────────────
+  const [eduClasses,   setEduClasses]   = useState<any[]>([]);
+  const [eduLoaded,    setEduLoaded]    = useState(false);
+  const [eduMsgSent,   setEduMsgSent]   = useState(false);
+
+  useEffect(() => {
+    if (!isOwner || !data.email) return;
+    fetch(`/api/edu/progress?email=${encodeURIComponent(data.email)}`)
+      .then(r => r.json())
+      .then(d => { setEduClasses(d.classes || []); setEduLoaded(true); })
+      .catch(() => setEduLoaded(true));
+  }, [isOwner, data.email]);
+
+  // ── Inline CV edit state ──────────────────────────────────────────────────
+  const [editingBio,      setEditingBio]      = useState(false);
+  const [bioVal,          setBioVal]          = useState(data.bio || '');
+  const [editingStack,    setEditingStack]    = useState(false);
+  const [stackVal,        setStackVal]        = useState(data.stack || '');
+  const [editingGithub,   setEditingGithub]   = useState(false);
+  const [githubVal,       setGithubVal]       = useState(data.github_handle || '');
+  const [editingChannels, setEditingChannels] = useState(false);
+  const [channelsVal,     setChannelsVal]     = useState(data.channels || '');
+  const [savingField,     setSavingField]     = useState('');
+
+  async function saveField(field: string, value: string) {
+    setSavingField(field);
+    try {
+      await fetch(`/api/office/${data.handle}`, {
+        method:  'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ [field]: value }),
+      });
+    } catch {}
+    setSavingField('');
+  }
+
   // ── Online count from presence ──
   const onlineCount = data.presence?.sessions_active_1h ?? 0;
   useEffect(() => {
@@ -977,57 +1013,245 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
           )}
 
 
-          {/* ── Bio ── */}
-          {data.bio ? (
-            <div
-              className="rounded-xl p-5 mb-6 text-sm leading-relaxed"
-              style={{ border: `1px solid ${theme.border}`, color: theme.subtext }}
-            >
+          {/* ── Bio — inline editor for owner ── */}
+          {isOwner && !isTeam ? (
+            <div className="rounded-xl mb-6" style={{ border: `1px solid ${theme.border}` }}>
+              <div className="flex items-center justify-between px-4 pt-3 pb-1">
+                <span style={{ fontSize: '0.65rem', color: theme.subtext, fontWeight: 700,
+                  textTransform: 'uppercase', letterSpacing: '0.1em' }}>Bio</span>
+                {!editingBio ? (
+                  <button onClick={() => setEditingBio(true)}
+                    style={{ fontSize: '0.68rem', color: theme.accent, background: 'none',
+                      border: `1px solid ${theme.accent}40`, borderRadius: 6,
+                      padding: '0.15rem 0.5rem', cursor: 'pointer' }}>
+                    ✏️ {bioVal ? 'Edit' : 'Add bio'}
+                  </button>
+                ) : (
+                  <div style={{ display: 'flex', gap: '0.35rem' }}>
+                    <button onClick={async () => { await saveField('bio', bioVal); setEditingBio(false); }}
+                      disabled={savingField === 'bio'}
+                      style={{ fontSize: '0.68rem', background: theme.accent, color: '#000',
+                        border: 'none', borderRadius: 6, padding: '0.15rem 0.6rem', cursor: 'pointer' }}>
+                      {savingField === 'bio' ? '...' : 'Save'}
+                    </button>
+                    <button onClick={() => { setBioVal(data.bio || ''); setEditingBio(false); }}
+                      style={{ fontSize: '0.68rem', background: 'none', color: theme.subtext,
+                        border: `1px solid ${theme.border}`, borderRadius: 6,
+                        padding: '0.15rem 0.5rem', cursor: 'pointer' }}>✕</button>
+                  </div>
+                )}
+              </div>
+              {editingBio ? (
+                <textarea value={bioVal} onChange={e => setBioVal(e.target.value)}
+                  placeholder="Tell the community who you are and what you're building..."
+                  rows={3}
+                  style={{ width: '100%', background: 'transparent', border: 'none',
+                    borderTop: `1px solid ${theme.border}`, color: theme.text,
+                    fontSize: '0.85rem', padding: '0.75rem 1rem', resize: 'vertical',
+                    outline: 'none', boxSizing: 'border-box', lineHeight: 1.6 }} />
+              ) : bioVal ? (
+                <p className="px-4 pb-4 text-sm leading-relaxed" style={{ color: theme.subtext }}>
+                  {bioVal}
+                </p>
+              ) : (
+                <p className="px-4 pb-4 text-sm" style={{ color: '#444' }}>
+                  ✏️ Add your bio — tell the community who you are and what you're building.
+                </p>
+              )}
+            </div>
+          ) : data.bio ? (
+            <div className="rounded-xl p-5 mb-6 text-sm leading-relaxed"
+              style={{ border: `1px solid ${theme.border}`, color: theme.subtext }}>
               {data.bio}
             </div>
-          ) : isOwner && !isTeam && (
-            <a
-              href="https://antcpu.io/dashboard/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-xl p-5 mb-6 text-sm flex items-center justify-between"
-              style={{ border: `1px dashed ${theme.border}`, color: theme.subtext,
-                textDecoration: 'none', display: 'flex' }}
-            >
-              <span>✏️ Add your bio — tell the community who you are and what you're building.</span>
-              <span style={{ color: theme.accent, marginLeft: '0.75rem', flexShrink: 0 }}>Add bio →</span>
-            </a>
-          )}
+          ) : null}
 
-          {/* ── Dev extras ── */}
-          {data.track === 'dev' && (githubHandle || data.stack) && (
-            <div
-              className="rounded-lg p-3 mb-4 flex flex-wrap gap-3 text-sm"
-              style={{ border: `1px solid ${theme.border}` }}
-            >
-              {githubHandle && (
-                <a
-                  href={`https://github.com/${githubHandle}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: theme.accent }}
-                >
-                  🐙 {githubHandle}
+          {/* ── EDU Progress — auto-tracked, owner sees tooltip ── */}
+          {isOwner && !isTeam && (
+            <div className="rounded-xl mb-6" style={{ border: `1px solid ${theme.border}` }}>
+              <div className="flex items-center justify-between px-4 pt-3 pb-2">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span style={{ fontSize: '0.65rem', color: theme.subtext, fontWeight: 700,
+                    textTransform: 'uppercase', letterSpacing: '0.1em' }}>🎓 EDU Progress</span>
+                  <span title="Your antcpu EDU class completions appear here automatically. Complete a class at antcpu.com/edu to see it here."
+                    style={{ fontSize: '0.65rem', color: '#555', cursor: 'help',
+                      border: '1px solid #333', borderRadius: '50%',
+                      width: 14, height: 14, display: 'inline-flex',
+                      alignItems: 'center', justifyContent: 'center' }}>?</span>
+                </div>
+                <a href="https://antcpu.com/edu/" target="_blank" rel="noopener noreferrer"
+                  style={{ fontSize: '0.68rem', color: theme.accent, textDecoration: 'none',
+                    border: `1px solid ${theme.accent}40`, borderRadius: 6,
+                    padding: '0.15rem 0.5rem' }}>
+                  Browse Classes →
                 </a>
-              )}
-              {data.stack && (
-                <span style={{ color: theme.subtext }}>🛠 {data.stack}</span>
+              </div>
+              {!eduLoaded ? (
+                <p className="px-4 pb-3 text-xs" style={{ color: '#444' }}>Loading EDU progress...</p>
+              ) : eduClasses.length > 0 ? (
+                <div className="px-4 pb-4 flex flex-wrap gap-2">
+                  {eduClasses.map((c: any) => (
+                    <a key={c.class_slug}
+                      href={`https://antcpu.com/edu/classes/${c.class_slug}/`}
+                      target="_blank" rel="noopener noreferrer"
+                      title={`${c.label} — ${c.lessons.length} lesson${c.lessons.length !== 1 ? 's' : ''} completed`}
+                      style={{ fontSize: '0.72rem', fontWeight: 700,
+                        background: `${theme.accent}15`,
+                        border: `1px solid ${theme.accent}40`,
+                        color: theme.accent, borderRadius: 999,
+                        padding: '0.2rem 0.65rem', textDecoration: 'none',
+                        display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      {c.icon} {c.label}
+                      <span style={{ fontSize: '0.6rem', opacity: 0.7 }}>
+                        {c.lessons.length}✓
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <div className="px-4 pb-4">
+                  <p className="text-xs mb-2" style={{ color: '#555' }}>
+                    Your completed EDU classes appear here automatically.
+                  </p>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <a href="https://antcpu.com/edu/" target="_blank" rel="noopener noreferrer"
+                      style={{ fontSize: '0.72rem', color: theme.accent, textDecoration: 'none',
+                        border: `1px solid ${theme.accent}40`, borderRadius: 6,
+                        padding: '0.25rem 0.65rem', fontWeight: 700 }}>
+                      Start a free class →
+                    </a>
+                    {!eduMsgSent ? (
+                      <button
+                        onClick={async () => {
+                          await fetch('/api/internship/office', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              cohort: data.cohort, room: 'general',
+                              author_id: data.handle,
+                              content: `Hey team — I completed EDU classes but they're not showing on my office. Can someone check? Handle: ${data.handle}`,
+                            }),
+                          }).catch(() => {});
+                          setEduMsgSent(true);
+                        }}
+                        style={{ fontSize: '0.68rem', color: '#555', background: 'none',
+                          border: '1px solid #333', borderRadius: 6,
+                          padding: '0.2rem 0.5rem', cursor: 'pointer' }}>
+                        Not showing? Message team
+                      </button>
+                    ) : (
+                      <span style={{ fontSize: '0.68rem', color: '#22c55e' }}>✓ Message sent</span>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
           )}
 
-          {/* ── Marketer extras ── */}
-          {data.track === 'marketing' && data.channels && (
-            <div
-              className="rounded-lg p-3 mb-4 text-sm"
-              style={{ border: `1px solid ${theme.border}`, color: theme.subtext }}
-            >
-              📣 {data.channels}
+          {/* ── Dev extras — inline editor for owner ── */}
+          {data.track === 'dev' && (isOwner ? true : (githubHandle || data.stack)) && (
+            <div className="rounded-lg mb-4" style={{ border: `1px solid ${theme.border}` }}>
+              <div className="flex items-center justify-between px-3 pt-2 pb-1">
+                <span style={{ fontSize: '0.62rem', color: theme.subtext, fontWeight: 700,
+                  textTransform: 'uppercase', letterSpacing: '0.1em' }}>Dev Profile</span>
+                {isOwner && !editingGithub && !editingStack && (
+                  <button onClick={() => { setEditingGithub(true); setEditingStack(true); }}
+                    style={{ fontSize: '0.65rem', color: theme.accent, background: 'none',
+                      border: `1px solid ${theme.accent}40`, borderRadius: 6,
+                      padding: '0.12rem 0.45rem', cursor: 'pointer' }}>✏️ Edit</button>
+                )}
+                {isOwner && (editingGithub || editingStack) && (
+                  <div style={{ display: 'flex', gap: '0.3rem' }}>
+                    <button onClick={async () => {
+                      await Promise.all([
+                        saveField('github_handle', githubVal),
+                        saveField('stack', stackVal),
+                      ]);
+                      setEditingGithub(false); setEditingStack(false);
+                    }} style={{ fontSize: '0.65rem', background: theme.accent, color: '#000',
+                      border: 'none', borderRadius: 6, padding: '0.12rem 0.5rem', cursor: 'pointer' }}>
+                      Save
+                    </button>
+                    <button onClick={() => { setEditingGithub(false); setEditingStack(false); }}
+                      style={{ fontSize: '0.65rem', background: 'none', color: theme.subtext,
+                        border: `1px solid ${theme.border}`, borderRadius: 6,
+                        padding: '0.12rem 0.4rem', cursor: 'pointer' }}>✕</button>
+                  </div>
+                )}
+              </div>
+              <div className="px-3 pb-3 flex flex-wrap gap-2">
+                {editingGithub ? (
+                  <input value={githubVal} onChange={e => setGithubVal(e.target.value)}
+                    placeholder="github username or URL"
+                    style={{ flex: 1, minWidth: 140, background: 'transparent',
+                      border: `1px solid ${theme.border}`, borderRadius: 6,
+                      color: theme.text, fontSize: '0.82rem', padding: '0.35rem 0.6rem',
+                      outline: 'none' }} />
+                ) : githubVal ? (
+                  <a href={`https://github.com/${stripGithubUrl(githubVal)}`}
+                    target="_blank" rel="noopener noreferrer"
+                    style={{ color: theme.accent, fontSize: '0.85rem' }}>
+                    🐙 {stripGithubUrl(githubVal)}
+                  </a>
+                ) : isOwner ? (
+                  <span style={{ fontSize: '0.78rem', color: '#444' }}>🐙 Add GitHub handle</span>
+                ) : null}
+                {editingStack ? (
+                  <input value={stackVal} onChange={e => setStackVal(e.target.value)}
+                    placeholder="e.g. React, Node, Python"
+                    style={{ flex: 1, minWidth: 140, background: 'transparent',
+                      border: `1px solid ${theme.border}`, borderRadius: 6,
+                      color: theme.text, fontSize: '0.82rem', padding: '0.35rem 0.6rem',
+                      outline: 'none' }} />
+                ) : stackVal ? (
+                  <span style={{ color: theme.subtext, fontSize: '0.85rem' }}>🛠 {stackVal}</span>
+                ) : isOwner ? (
+                  <span style={{ fontSize: '0.78rem', color: '#444' }}>🛠 Add your stack</span>
+                ) : null}
+              </div>
+            </div>
+          )}
+
+          {/* ── Marketer extras — inline editor for owner ── */}
+          {data.track === 'marketing' && (isOwner ? true : data.channels) && (
+            <div className="rounded-lg mb-4" style={{ border: `1px solid ${theme.border}` }}>
+              <div className="flex items-center justify-between px-3 pt-2 pb-1">
+                <span style={{ fontSize: '0.62rem', color: theme.subtext, fontWeight: 700,
+                  textTransform: 'uppercase', letterSpacing: '0.1em' }}>Marketing Channels</span>
+                {isOwner && !editingChannels && (
+                  <button onClick={() => setEditingChannels(true)}
+                    style={{ fontSize: '0.65rem', color: theme.accent, background: 'none',
+                      border: `1px solid ${theme.accent}40`, borderRadius: 6,
+                      padding: '0.12rem 0.45rem', cursor: 'pointer' }}>✏️ Edit</button>
+                )}
+                {isOwner && editingChannels && (
+                  <div style={{ display: 'flex', gap: '0.3rem' }}>
+                    <button onClick={async () => { await saveField('channels', channelsVal); setEditingChannels(false); }}
+                      style={{ fontSize: '0.65rem', background: theme.accent, color: '#000',
+                        border: 'none', borderRadius: 6, padding: '0.12rem 0.5rem', cursor: 'pointer' }}>
+                      Save
+                    </button>
+                    <button onClick={() => setEditingChannels(false)}
+                      style={{ fontSize: '0.65rem', background: 'none', color: theme.subtext,
+                        border: `1px solid ${theme.border}`, borderRadius: 6,
+                        padding: '0.12rem 0.4rem', cursor: 'pointer' }}>✕</button>
+                  </div>
+                )}
+              </div>
+              <div className="px-3 pb-3">
+                {editingChannels ? (
+                  <input value={channelsVal} onChange={e => setChannelsVal(e.target.value)}
+                    placeholder="e.g. Instagram, TikTok, Twitter"
+                    style={{ width: '100%', background: 'transparent',
+                      border: `1px solid ${theme.border}`, borderRadius: 6,
+                      color: theme.text, fontSize: '0.82rem', padding: '0.35rem 0.6rem',
+                      outline: 'none', boxSizing: 'border-box' }} />
+                ) : channelsVal ? (
+                  <span style={{ color: theme.subtext, fontSize: '0.85rem' }}>📣 {channelsVal}</span>
+                ) : (
+                  <span style={{ fontSize: '0.78rem', color: '#444' }}>📣 Add your marketing channels</span>
+                )}
+              </div>
             </div>
           )}
 
