@@ -23,7 +23,7 @@ const supabase = createClient(
 
 const CORS = {
   'Access-Control-Allow-Origin':      '*',
-  'Access-Control-Allow-Methods':     'GET, OPTIONS',
+  'Access-Control-Allow-Methods':     'GET, PATCH, OPTIONS',
   'Access-Control-Allow-Headers':     'Content-Type',
   'Cache-Control':                    'no-store, no-cache, must-revalidate',
   'CDN-Cache-Control':                'no-store',
@@ -99,6 +99,53 @@ type ActivityRow = {
 // ── Handlers ──────────────────────────────────────────────────
 export async function OPTIONS() {
   return new NextResponse(null, { status: 200, headers: CORS });
+}
+
+// ── Search sync helper ────────────────────────────────────────────────────────
+async function syncProfile(handle: string) {
+  try {
+    await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'https://antcpu-ads.vercel.app'}/api/search/sync`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': process.env.AGENT_TOKEN || 'antcpu-agent-2026' },
+      body:    JSON.stringify({ scope: 'challenger', handle }),
+    });
+  } catch {}
+}
+
+// ── PATCH — update challenger profile fields + resync search ─────────────────
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ handle: string }> }
+) {
+  const { handle } = await params;
+  if (!handle) {
+    return NextResponse.json({ error: 'Handle required' }, { status: 400, headers: CORS });
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const allowed = ['bio', 'stack', 'channels', 'github_handle', 'links', 'banner_url', 'cv_public'];
+  const update: Record<string, unknown> = {};
+  for (const key of allowed) {
+    if (key in body) update[key] = body[key];
+  }
+
+  if (Object.keys(update).length === 0) {
+    return NextResponse.json({ error: 'No valid fields to update' }, { status: 400, headers: CORS });
+  }
+
+  const { error } = await supabase
+    .from('challengers')
+    .update(update)
+    .eq('handle', handle);
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500, headers: CORS });
+  }
+
+  // Fire search resync — non-blocking
+  syncProfile(handle);
+
+  return NextResponse.json({ ok: true, handle, updated: Object.keys(update) }, { headers: CORS });
 }
 
 export async function GET(

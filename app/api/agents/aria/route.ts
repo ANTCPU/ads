@@ -6,6 +6,18 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 
+
+// ── Search sync helper — fire and forget ─────────────────────────────────────
+async function syncSearchIndex(scope: string, payload: Record<string, string>) {
+  try {
+    await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'https://antcpu-ads.vercel.app'}/api/search/sync`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': process.env.AGENT_TOKEN || 'antcpu-agent-2026' },
+      body:    JSON.stringify({ scope, ...payload }),
+    });
+  } catch {}
+}
+
 const CORS = {
   'Access-Control-Allow-Origin':  '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',

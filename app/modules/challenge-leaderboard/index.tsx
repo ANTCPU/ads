@@ -22,23 +22,27 @@ type Challenger = {
 };
 
 const RANK_ICON = ['🥇','🥈','🥉'];
+const KNOWN_COHORTS = ['november-2026', 'december-2026'];
 
 export default function ChallengeLeaderboardModule(_ctx: ModuleContext) {
   const [challengers, setChallengers] = useState<Challenger[]>([]);
   const [loading,     setLoading]     = useState(true);
+  const [cohort,      setCohort]      = useState('december-2026');
+  const [showAll,     setShowAll]     = useState(false);
 
   useEffect(() => {
-    fetch('/api/internship/health')
+    setLoading(true);
+    fetch(`/api/internship/challengers?view=office&cohort=${cohort}`)
       .then(r => r.json())
       .then(d => {
-        const sorted = [...(d.challengers || [])].sort((a: Challenger, b: Challenger) =>
-          b.progress - a.progress || b.gates_done - a.gates_done
+        const sorted = [...(d.challengers || [])].sort((a: any, b: any) =>
+          (b.progress ?? 0) - (a.progress ?? 0)
         );
-        setChallengers(sorted.slice(0, 10));
+        setChallengers(sorted);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, []);
+  }, [cohort]);
 
   if (loading) return (
     <div style={{ padding: '1rem', color: muted, fontSize: '0.82rem', textAlign: 'center' }}>
@@ -48,9 +52,43 @@ export default function ChallengeLeaderboardModule(_ctx: ModuleContext) {
 
   return (
     <div style={{ fontFamily: 'system-ui, sans-serif' }}>
-      <div style={{ fontWeight: 800, fontSize: '0.88rem', color: gold, marginBottom: '0.75rem' }}>
-        🏆 Challenge Leaderboard
+      {/* Header + cohort tabs */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.4rem' }}>
+        <div style={{ fontWeight: 800, fontSize: '0.88rem', color: gold }}>
+          🏆 Challenge Leaderboard
+        </div>
+        <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+          {KNOWN_COHORTS.map(c => (
+            <button key={c} onClick={() => setCohort(c)}
+              style={{ fontSize: '0.62rem', fontWeight: 700,
+                padding: '0.15rem 0.5rem',
+                background: cohort === c ? gold : 'transparent',
+                border: `1px solid ${cohort === c ? gold : muted}`,
+                borderRadius: 999, color: cohort === c ? '#000' : muted,
+                cursor: 'pointer' }}>
+              {c.split('-')[0].slice(0,3).toUpperCase()}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {/* Stats row */}
+      {!loading && challengers.length > 0 && (
+        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.65rem' }}>
+          {[
+            { label: 'Total',    value: challengers.length },
+            { label: 'Avg',      value: `${Math.round(challengers.reduce((s,c) => s+(c.progress??0),0)/challengers.length)}%` },
+            { label: '🌟',       value: challengers.filter(c=>c.flag==='shining').length },
+            { label: '😟 Risk',  value: challengers.filter(c=>c.flag==='at-risk'||c.flag==='stalled').length },
+          ].map(s => (
+            <div key={s.label} style={{ textAlign: 'center', flex: 1 }}>
+              <div style={{ fontSize: '0.88rem', fontWeight: 800, color: gold }}>{s.value}</div>
+              <div style={{ fontSize: '0.55rem', color: muted, textTransform: 'uppercase' }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {challengers.length === 0 ? (
         <div style={{ color: muted, fontSize: '0.82rem', textAlign: 'center', padding: '1rem 0' }}>
@@ -58,7 +96,7 @@ export default function ChallengeLeaderboardModule(_ctx: ModuleContext) {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          {challengers.map((c, i) => (
+          {(showAll ? challengers : challengers.slice(0, 10)).map((c, i) => (
             <a key={c.handle} href={`/office/${c.handle}`} target="_blank" rel="noopener noreferrer"
               style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: card,
                 border: `1px solid ${i === 0 ? gold + '50' : border}`,
@@ -77,18 +115,28 @@ export default function ChallengeLeaderboardModule(_ctx: ModuleContext) {
                 {c.track === 'dev' ? '💻' : '📣'}
               </span>
               <div style={{ width: 50, height: 4, background: border, borderRadius: 2, overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: `${c.progress}%`,
-                  background: c.progress >= 75 ? gold : c.progress >= 50 ? green : accent,
+                <div style={{ height: '100%', width: `${(c.progress ?? 0)}%`,
+                  background: (c.progress ?? 0) >= 75 ? gold : (c.progress ?? 0) >= 50 ? green : accent,
                   borderRadius: 2 }} />
               </div>
               <span style={{ fontSize: '0.7rem', fontWeight: 700,
-                color: c.progress >= 75 ? gold : c.progress >= 50 ? green : accent,
+                color: (c.progress ?? 0) >= 75 ? gold : (c.progress ?? 0) >= 50 ? green : accent,
                 minWidth: 32, textAlign: 'right' }}>
-                {c.progress}%
+                {(c.progress ?? 0)}%
               </span>
             </a>
           ))}
         </div>
+      )}
+
+      {challengers.length > 10 && (
+        <button onClick={() => setShowAll(s => !s)}
+          style={{ width: '100%', background: 'transparent',
+            border: `1px solid ${muted}`, borderRadius: '6px',
+            padding: '0.35rem', color: muted, fontSize: '0.7rem',
+            cursor: 'pointer', marginBottom: '0.5rem' }}>
+          {showAll ? `▲ Show top 10` : `▼ Show all ${challengers.length}`}
+        </button>
       )}
 
       <a href="https://antcpu.io/apply/" target="_blank" rel="noopener noreferrer"
