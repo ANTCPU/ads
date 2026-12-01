@@ -153,7 +153,7 @@ export async function GET(req: NextRequest) {
       can_access_admin:      m?.can_access_admin                                            ?? false,
       can_access_arena:      m?.can_access_arena                                            ?? true,
       can_access_internship: m?.can_access_internship                                       ?? true,
-      can_access_edu:        m?.can_access_edu                                              ?? false,
+      can_access_edu:        m?.can_access_edu ?? (c?.cohort === 'december-2026' && c?.status === 'active') ?? false,
       track_scope:           m?.track_scope               ?? null,
       cohort_scope:          m?.cohort_scope              ?? null,
       brand_name:            m?.brand_name                ?? null,
