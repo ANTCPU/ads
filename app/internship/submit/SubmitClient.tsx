@@ -264,8 +264,8 @@ export default function SubmitClient({ currentWeek }: { currentWeek: number }) {
             💻 Dev Checklist
           </div>
           {[
-            { step: '1', label: 'Fork / clone the repo',          href: 'https://github.com/ANTCPU/ads',        cta: 'Open Repo →'  },
-            { step: '2', label: 'Create your PR',                  href: 'https://github.com/ANTCPU/ads/pulls', cta: 'Open PRs →'   },
+            { step: '1', label: 'Fork / clone the repo',          href: 'https://github.com/ANTCPU/challenge',        cta: 'Open Repo →'  },
+            { step: '2', label: 'Create your PR',                  href: 'https://github.com/ANTCPU/challenge/pulls', cta: 'Open PRs →'   },
             { step: '3', label: 'Confirm your PLAN.md link below', href: null,                                   cta: null           },
           ].map(s => (
             <div key={s.step} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>

@@ -33,7 +33,7 @@
 //   — All NextResponse returns use getCORS(origin)
 //
 // v1.2 (Oct 2026):
-//   — B1: hard_d2 dev CTA -> github.com/ANTCPU/ads
+//   — B1: hard_d2 dev CTA -> github.com/ANTCPU/challenge
 //   — B2: dashUrl fixed (was copy of devUrl)
 //   — B3: href=dashUrl quotes fixed (hard_d1 + week3_unlock)
 //   — B4: internal names removed from week3_unlock
@@ -196,11 +196,11 @@ export function buildNudgeEmail(opts: {
     ? `https://antcpu-ads.vercel.app/office/${handle}`
     : `https://antcpu.io/dashboard/${t}`;
   const dashUrl   = `https://antcpu.io/dashboard/${t}`;
-  const primaryUrl  = isMkt ? 'https://antcpu.cloud/' : 'https://github.com/ANTCPU/ads';
+  const primaryUrl  = isMkt ? 'https://antcpu.cloud/' : 'https://github.com/ANTCPU/challenge';
   const primaryLabel = isMkt ? '⚡ Go to the Arena →' : '⚡ Go to the Codebase →';
   // legacy aliases kept for soft/light/week2 templates
   const mktUrl  = 'https://antcpu.cloud/';
-  const devUrl  = 'https://github.com/ANTCPU/ads';
+  const devUrl  = 'https://github.com/ANTCPU/challenge';
 
   // ── hard_d1 ───────────────────────────────────────────────
   if (nudgeType === 'hard_d1') {
@@ -233,7 +233,7 @@ export function buildNudgeEmail(opts: {
             'Explore the Arena',
             isMkt
               ? 'Go to antcpu.cloud. Find the Map of Pi ad. Claim your country.'
-              : 'Go to github.com/ANTCPU/ads. Read the README. Find your first open issue.',
+              : 'Go to github.com/ANTCPU/challenge. Read the README. Find your first open issue.',
             15
           )}
         </div>
@@ -294,7 +294,7 @@ export function buildNudgeEmail(opts: {
             'Explore the Arena',
             isMkt
               ? 'Go to antcpu.cloud. Find the Map of Pi ad. Claim your country.'
-              : 'Go to github.com/ANTCPU/ads. Read the README. Find your first open issue.',
+              : 'Go to github.com/ANTCPU/challenge. Read the README. Find your first open issue.',
             15
           )}
           ${taskRow(
@@ -333,7 +333,7 @@ export function buildNudgeEmail(opts: {
           </a>
         </div>
         <div style="text-align:center">
-          ${isMkt ? ctaButton('⚡ Go to the Arena →', 'https://antcpu.cloud/') : ctaButton('⚡ Go to the Codebase →', 'https://github.com/ANTCPU/ads')}
+          ${isMkt ? ctaButton('⚡ Go to the Arena →', 'https://antcpu.cloud/') : ctaButton('⚡ Go to the Codebase →', 'https://github.com/ANTCPU/challenge')}
           <div style="margin-top:0.75rem">
             <a href="${isMkt ? mktUrl : devUrl}"
               style="font-size:0.78rem;color:#555;text-decoration:underline">
@@ -955,7 +955,7 @@ export function buildContext(challenger: any, clock: any, signal: string) {
     mentorHandle: isMkt ? 'Mohamed39' : 'Arena4',
     officeUrl:    `https://antcpu-ads.vercel.app/office/${handle}`,
     dashUrl:      `https://antcpu.io/dashboard/?t=${challenger.intern_id}`,
-    primaryUrl:   isMkt ? 'https://antcpu.cloud/' : 'https://github.com/ANTCPU/ads',
+    primaryUrl:   isMkt ? 'https://antcpu.cloud/' : 'https://github.com/ANTCPU/challenge',
     primaryLabel: isMkt ? '⚡ Go to the Arena →' : '⚡ Go to the Codebase →',
     signal,
     elevationNote: challenger.elevation_note ?? undefined,

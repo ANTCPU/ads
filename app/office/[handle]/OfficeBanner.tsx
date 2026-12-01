@@ -21,7 +21,7 @@ export default function OfficeBanner({
   const node = teamId ? NODE_MAP[teamId] : null;
 
   // Track-aware CTA links
-  const devLink     = 'https://github.com/ANTCPU/ads/issues';
+  const devLink     = 'https://github.com/ANTCPU/challenge/issues';
   const mktLink     = brandSlug ? `https://antcpu-ads.vercel.app/arena/${brandSlug}` : 'https://antcpu-ads.vercel.app/arena';
   const ctaUrl      = track === 'marketing' ? mktLink : devLink;
   const ctaLabel    = track === 'marketing' ? '→ Arena' : '→ GitHub Issues';

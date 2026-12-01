@@ -155,7 +155,7 @@ export default async function CollabPage() {
                   style={{ fontSize: '0.75rem', padding: '0.3rem 0.9rem', borderRadius: 999, background: meta.color, color: '#000', fontWeight: 700, textDecoration: 'none' }}>
                   d15 — Meet Your Team →
                 </a>
-                <a href="https://github.com/ANTCPU/ads/issues" target="_blank" rel="noreferrer"
+                <a href="https://github.com/ANTCPU/challenge/issues" target="_blank" rel="noreferrer"
                   style={{ fontSize: '0.75rem', padding: '0.3rem 0.9rem', borderRadius: 999, border: `1px solid ${meta.border}`, color: meta.color, textDecoration: 'none' }}>
                   d16 — GitHub Issues →
                 </a>

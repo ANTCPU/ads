@@ -451,7 +451,7 @@ function NextActionPanel({
                 url: 'https://antcpu.io/dashboard/',
                 urlMarketing: 'https://antcpu.io/dashboard/' },
               { id: 'd3', pct: 15, label: 'Explore the Arena',
-                url: 'https://github.com/ANTCPU/ads',
+                url: 'https://github.com/ANTCPU/challenge',
                 urlMarketing: 'https://antcpu-ads.vercel.app/arena' },
               { id: 'd4', pct: 20, label: 'First Action in the Arena',
                 url: 'https://antcpu-ads.vercel.app/arena',

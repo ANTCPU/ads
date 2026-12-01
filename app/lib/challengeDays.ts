@@ -69,7 +69,7 @@ export const WEEK1_TASKS: ChallengeTask[] = [
     title: 'Explore the Arena',
     time:  '15 min',
     pct:   15,
-    url:          'https://github.com/ANTCPU/ads',                    // dev → codebase
+    url:          'https://github.com/ANTCPU/challenge',                    // dev → codebase
     urlMarketing: 'https://antcpu-ads.vercel.app/arena',              // marketing → Arena feed
     cta:   'Open the Arena →',
     edu: {
