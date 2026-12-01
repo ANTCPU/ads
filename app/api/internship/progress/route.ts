@@ -83,6 +83,7 @@ const GATES: Record<string, {
   d5:  { pct: 22,  week: 1, label: 'First Submission Made',         icon: '📤' },
   d6:  { pct: 24,  week: 1, label: 'Gave Peer Feedback',            icon: '💬' },
   d7:  { pct: 25,  week: 1, label: 'Week 1 Reflection Done',        icon: '🔭' },
+  d6b: { pct: 24,  week: 1, label: 'Community Post — What I Love',  icon: '💛' },
   // Week 2 — Creator — unlocks Day 8
   d8:  { pct: 30,  week: 2, label: 'Week 2 Brief Reviewed',         icon: '⚡' },
   d9:  { pct: 35,  week: 2, label: 'Research & Analysis Done',      icon: '🔍' },

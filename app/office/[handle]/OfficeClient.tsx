@@ -358,10 +358,12 @@ function OfficeShareStrip({
 // ── Next Action Bubble ───────────────
 function NextActionPanel({
   progress, clock, handle, accent, border, subtext, brandSlug, completedGates, track,
+  internId, cohort, isOwner,
 }: {
   progress: number; clock: OfficeData['clock'];
   handle: string; accent: string; border: string; subtext: string;
   brandSlug?: string | null; completedGates: string[]; track: string;
+  internId: string; cohort: string; isOwner: boolean;
 }) {
   if (!clock) return null;
 
@@ -495,6 +497,19 @@ function NextActionPanel({
           </div>
         )}
 
+        {/* ── Bonus community post — Week 1 only, owner only ── */}
+        {week === 1 && isOwner && (
+          <CommunityPostButton
+            handle={handle}
+            internId={internId}
+            cohort={cohort}
+            accent={accent}
+            border={border}
+            subtext={subtext}
+            completedGates={completedGates}
+          />
+        )}
+
         {nextGate && week > 1 && (
           <div className="mb-3 rounded p-3" style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${accent}33` }}>
             <div className="text-xs font-bold mb-0.5" style={{ color: accent }}>
@@ -606,6 +621,121 @@ function D15IntroButton({
 }
 
 
+
+// ── Community Post Button — Week 1 bonus activity ───────────
+function CommunityPostButton({
+  handle, internId, cohort, accent, border, subtext, completedGates,
+}: {
+  handle: string; internId: string; cohort: string;
+  accent: string; border: string; subtext: string;
+  completedGates: string[];
+}) {
+  const storageKey = `d6b_done_${handle}`;
+  const [state,   setState]   = useState<'idle'|'writing'|'sending'|'done'>(() => {
+    try { return localStorage.getItem(storageKey) === '1' ? 'done' : 'idle'; } catch { return 'idle'; }
+  });
+  const [text, setText] = useState('');
+  const alreadyDone = completedGates.includes('d6b');
+
+  if (alreadyDone || state === 'done') {
+    return (
+      <div style={{ borderRadius: 10, padding: '0.85rem 1rem', marginBottom: '1rem',
+        background: `${accent}12`, border: `1px solid ${accent}40`,
+        display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <span>💛</span>
+        <span style={{ fontSize: '0.82rem', fontWeight: 700, color: accent }}>
+          Community post shared — bonus activity complete ✓
+        </span>
+      </div>
+    );
+  }
+
+  if (state === 'idle') {
+    return (
+      <button
+        onClick={() => setState('writing')}
+        style={{ width: '100%', borderRadius: 10, padding: '0.85rem 1rem',
+          marginBottom: '1rem', background: `${accent}10`,
+          border: `1px dashed ${accent}60`, cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          textAlign: 'left' }}>
+        <div>
+          <div style={{ fontSize: '0.82rem', fontWeight: 700, color: accent }}>
+            💛 Bonus Activity — Community Post
+          </div>
+          <div style={{ fontSize: '0.72rem', color: subtext, marginTop: '0.2rem' }}>
+            Share what you already like about the Human in the Loop Challenge
+          </div>
+        </div>
+        <span style={{ fontSize: '0.75rem', color: accent, flexShrink: 0 }}>Start →</span>
+      </button>
+    );
+  }
+
+  return (
+    <div style={{ borderRadius: 10, padding: '1rem', marginBottom: '1rem',
+      border: `1px solid ${accent}50`, background: `${accent}08` }}>
+      <div style={{ fontSize: '0.82rem', fontWeight: 700, color: accent, marginBottom: '0.5rem' }}>
+        💛 What do you already like about the Human in the Loop Challenge?
+      </div>
+      <div style={{ fontSize: '0.72rem', color: subtext, marginBottom: '0.75rem', lineHeight: 1.5 }}>
+        This posts to #general so the whole cohort can see. Be honest — your perspective matters.
+      </div>
+      <textarea
+        value={text}
+        onChange={e => setText(e.target.value)}
+        placeholder="I like that it's real work from day one — not just tutorials..."
+        rows={3}
+        style={{ width: '100%', background: 'rgba(0,0,0,0.3)',
+          border: `1px solid ${border}`, borderRadius: 8,
+          color: '#ddd', fontSize: '0.82rem', padding: '0.65rem 0.85rem',
+          resize: 'vertical', outline: 'none', boxSizing: 'border-box',
+          lineHeight: 1.6, marginBottom: '0.65rem' }}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+        <button onClick={() => { setState('idle'); setText(''); }}
+          style={{ fontSize: '0.72rem', background: 'none', border: `1px solid ${border}`,
+            borderRadius: 7, color: subtext, padding: '0.4rem 0.75rem', cursor: 'pointer' }}>
+          Cancel
+        </button>
+        <button
+          disabled={!text.trim() || state === 'sending'}
+          onClick={async () => {
+            if (!text.trim()) return;
+            setState('sending');
+            const msg = `💛 What I already like about the Human in the Loop Challenge:
+
+"${text.trim()}"`;
+            await Promise.allSettled([
+              fetch('/api/internship/office', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  cohort, room: 'general',
+                  author_id: handle, author_type: 'challenger',
+                  content: msg,
+                }),
+              }),
+              fetch('/api/internship/progress', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ intern_id: internId, gate_id: 'd6b' }),
+              }),
+            ]);
+            try { localStorage.setItem(storageKey, '1'); } catch {}
+            setState('done');
+          }}
+          style={{ fontSize: '0.72rem', fontWeight: 700,
+            background: text.trim() && state !== 'sending' ? accent : '#333',
+            color: text.trim() && state !== 'sending' ? '#000' : '#666',
+            border: 'none', borderRadius: 7,
+            padding: '0.4rem 1rem', cursor: text.trim() ? 'pointer' : 'not-allowed' }}>
+          {state === 'sending' ? 'Posting...' : '💛 Post to #general'}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // ── Main Component ────────────────────────────────────────────
 
@@ -1347,11 +1477,14 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
             clock={data.clock}
             handle={data.handle}
             accent={theme.accent}
-              border={theme.border}
+            border={theme.border}
             subtext={theme.subtext}
             brandSlug={data.brand_slug}
             completedGates={data.completed_gates ?? []}
             track={data.track}
+            internId={data.intern_id}
+            cohort={data.cohort}
+            isOwner={isOwner}
           />
           )}
 
