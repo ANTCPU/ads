@@ -65,7 +65,7 @@ const MOOD: Record<string, string> = {
 // ── DM send test — antcpu-001 → intern-mentor-mkt (health probe only) ──
 // Sends a real message and immediately checks it landed in the thread list.
 // Uses a fixed test content string so it's identifiable in the DB.
-async function pingDm(): Promise<string> {
+async function pingDm(cohort: string): Promise<string> {
   const path = '/messages';
   try {
     // POST — send test DM
@@ -76,7 +76,7 @@ async function pingDm(): Promise<string> {
         sender_intern_id:    'intern-antcpu-001',
         recipient_intern_id: 'intern-mentor-mkt',
         content:             '⚡ health probe — DM system check',
-        cohort:              'november-2026',
+        cohort,
       }),
     });
     if (!send.ok && send.status !== 201) {
@@ -135,7 +135,7 @@ export async function GET(req: Request) {
     supabase.from('office_messages').select('*', { count: 'exact', head: true })
       .gt('created_at', new Date(Date.now() - 86400000).toISOString()),
     supabase.from('sessions')      .select('*', { count: 'exact', head: true })
-      .gt('last_seen', new Date(Date.now() - 3600000).toISOString()),
+      .gt('last_seen_at', new Date(Date.now() - 3600000).toISOString()),
     supabase.from('user_badges')   .select('*', { count: 'exact', head: true }),
     supabase.from('direct_messages').select('*', { count: 'exact', head: true }),
   ]);
@@ -146,7 +146,7 @@ export async function GET(req: Request) {
     .select(`
       intern_id, challenger_num, handle,
       first_name, track, progress_pct,
-      flag, last_seen, completed_gates,
+      flag, last_seen_at, completed_gates,
       cohort, cohort_short,
       ai_exp, background, timezone, why_here,
       is_early_adopter, created_at
@@ -193,7 +193,7 @@ export async function GET(req: Request) {
       flag:           c.flag,
       progress:       c.progress_pct,
       hrs_since:      Math.round(
-        (Date.now() - new Date(c.last_seen).getTime()) / 3600000
+        (Date.now() - new Date(c.last_seen_at).getTime()) / 3600000
       ),
       gates_done:     c.completed_gates?.length ?? 0,
       day_joined:     new Date(c.created_at).getDate(),
@@ -235,9 +235,9 @@ export async function GET(req: Request) {
     ping('/submit',    'POST'),
     ping('/register',  'POST'),
     ping('/session',   'POST'),
-    ping(`/office?cohort=${clock.cohort ?? 'november-2026'}&room=general`),
+    ping(`/office?cohort=${clock.cohort ?? 'december-2026'}&room=general`),
     ping('/messages?intern_id=intern-antcpu-001'),
-    pingDm(),
+    pingDm(clock.cohort ?? 'december-2026'),
   ]);
 
   // ── 9. Recommended actions ────────────────────────────────
@@ -352,7 +352,7 @@ export async function GET(req: Request) {
       flag:           c.flag,
       gates_done:     c.completed_gates?.length ?? 0,
       hrs_since:      Math.round(
-        (Date.now() - new Date(c.last_seen).getTime()) / 3600000
+        (Date.now() - new Date(c.last_seen_at).getTime()) / 3600000
       ),
       cohort:         c.cohort,
       cohort_short:   c.cohort_short,
