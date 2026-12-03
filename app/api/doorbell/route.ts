@@ -1,17 +1,19 @@
 // app/api/doorbell/route.ts
 // ─── Page view tracker ────────────────────────────────────────────────────────
 // POST — records a page view to page_views table
-// GET  — returns last 10 visits + total count (capped)
+//        enriches with handle, visitor_type, cohort, intern_id from email
+// GET  — returns last 50 visits
 //
-// v3 (Oct 2026):
-//   — Discord ping via notifyInternship — fires on /internship/week/* hits
-//   — embed format: visitor + live link + ref + timestamp
-// v2 (Sep 2026):
-//   — input sanitisation — page, ref, ua capped at safe lengths
-//   — CORS headers — open, called from multiple antcpu properties
-//   — OPTIONS handler — preflight support
-//   — GET count capped — no full table scan
-//   — email field captured if provided — ties view to known identity
+// visitor_type:
+//   challenger — found in challengers table (active)
+//   ads_user   — found in ad_signups table
+//   visitor    — unknown / anonymous
+//
+// v4 (Dec 2026):
+//   — handle, visitor_type, cohort, intern_id enrichment on write
+//   — last_seen_at updated on challengers when handle resolves
+//   — Discord ping on office visits by known challengers
+//   — intern_gate ping extended: /office/*, /arena, /internship/*
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -37,7 +39,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
-    // Sanitise — cap all string inputs, never write raw unbounded user data
+    // Sanitise
     const page  = String(body.page  || '/').slice(0, 200);
     const ref   = String(body.ref   || 'direct').slice(0, 200);
     const ts    = String(body.ts    || new Date().toISOString()).slice(0, 30);
@@ -46,41 +48,105 @@ export async function POST(req: NextRequest) {
       ? String(body.email).trim().toLowerCase().slice(0, 200)
       : null;
 
-    await supabase.from('page_views').insert([{ page, ref, ts, ua, email }]);
+    // ── Identity enrichment ───────────────────────────────────
+    let handle:       string | null = null;
+    let visitor_type: string        = 'visitor';
+    let cohort:       string | null = null;
+    let intern_id:    string | null = null;
 
-  // ── Discord ping — internship week pages only ─────────────────────────────
-  if (page.startsWith('/internship/week/')) {
-    const weekNum  = page.split('/').filter(Boolean).pop() ?? '?';
-    const who      = email ?? 'anonymous';
-    const liveUrl  = `https://antcpu-ads.vercel.app${page}`;
-    notifyInternship('intern_gate', {
-      title:  `📅 Week ${weekNum} page hit`,
-      color:  DC.intern,
-      fields: [
-        { name: 'Visitor', value: who,     inline: true },
-        { name: 'Page',    value: liveUrl, inline: true },
-        { name: 'Ref',     value: ref || 'direct', inline: true },
-      ],
-      footer:    `doorbell · ${ts}`,
-      timestamp: true,
-    }).catch(() => null);
-  }
+    if (email) {
+      // Check challengers first — higher signal
+      const { data: challenger } = await supabase
+        .from('challengers')
+        .select('handle, cohort, intern_id, status')
+        .eq('email', email)
+        .eq('status', 'active')
+        .maybeSingle();
 
-  // ── Discord ping — apply page visits ─────────────────────────────────────
-  if (page === '/apply' || page === '/apply/complete') {
-    const event = page === '/apply/complete' ? '✅ Registration complete' : '👀 Apply page visit';
-    notifyInternship('intern_gate', {
-      title:  event,
-      color:  DC.intern,
-      fields: [
-        { name: 'Email', value: email ?? 'anonymous', inline: true },
-        { name: 'Ref',   value: ref || 'direct',      inline: true },
-        { name: 'Page',  value: page,                 inline: true },
-      ],
-      footer:    `doorbell · ${ts}`,
-      timestamp: true,
-    }).catch(() => null);
-  }
+      if (challenger) {
+        handle       = challenger.handle;
+        visitor_type = 'challenger';
+        cohort       = challenger.cohort;
+        intern_id    = challenger.intern_id;
+
+        // Update last_seen_at — feeds nudge engine hrsSince
+        await supabase
+          .from('challengers')
+          .update({ last_seen_at: new Date().toISOString() })
+          .eq('intern_id', intern_id);
+
+      } else {
+        // Fall back to ads_user
+        const { data: adsUser } = await supabase
+          .from('ad_signups')
+          .select('brand_name')
+          .eq('email', email)
+          .maybeSingle();
+
+        if (adsUser) visitor_type = 'ads_user';
+      }
+    }
+
+    // ── Write enriched row ────────────────────────────────────
+    await supabase.from('page_views').insert([{
+      page, ref, ts, ua, email,
+      brand:        body.brand        || null,
+      role:         body.role         || null,
+      trial_status: body.trialStatus  || null,
+      handle,
+      visitor_type,
+      cohort,
+      intern_id,
+    }]);
+
+    // ── Discord pings ─────────────────────────────────────────
+
+    // Week pages
+    if (page.startsWith('/internship/week/')) {
+      const weekNum = page.split('/').filter(Boolean).pop() ?? '?';
+      notifyInternship('intern_gate', {
+        title:  `📅 Week ${weekNum} page — ${visitor_type}`,
+        color:  DC.intern,
+        fields: [
+          { name: 'Who',    value: handle ?? email ?? 'anonymous', inline: true },
+          { name: 'Page',   value: `https://antcpu-ads.vercel.app${page}`, inline: true },
+          { name: 'Ref',    value: ref || 'direct', inline: true },
+          { name: 'Cohort', value: cohort ?? '—',   inline: true },
+        ],
+        footer: `doorbell v4 · ${ts}`, timestamp: true,
+      }).catch(() => null);
+    }
+
+    // Apply page
+    if (page === '/apply' || page === '/apply/complete') {
+      notifyInternship('intern_gate', {
+        title:  page === '/apply/complete' ? '✅ Registration complete' : '👀 Apply page visit',
+        color:  DC.intern,
+        fields: [
+          { name: 'Email', value: email ?? 'anonymous', inline: true },
+          { name: 'Ref',   value: ref || 'direct',      inline: true },
+          { name: 'Type',  value: visitor_type,         inline: true },
+        ],
+        footer: `doorbell v4 · ${ts}`, timestamp: true,
+      }).catch(() => null);
+    }
+
+    // Challenger visiting office or arena — active but not in their own office
+    if (visitor_type === 'challenger' && handle) {
+      const isOwnOffice = page === `/office/${handle}`;
+      if (!isOwnOffice && (page.startsWith('/office/') || page === '/arena' || page.startsWith('/internship/'))) {
+        notifyInternship('intern_gate', {
+          title:  `👀 Challenger active — ${handle}`,
+          color:  DC.teal,
+          fields: [
+            { name: 'Page',   value: page,           inline: true },
+            { name: 'Cohort', value: cohort ?? '—',  inline: true },
+            { name: 'Ref',    value: ref || 'direct', inline: true },
+          ],
+          footer: `doorbell v4 · ${ts}`, timestamp: true,
+        }).catch(() => null);
+      }
+    }
 
     return NextResponse.json({ received: true }, { headers: CORS });
 
@@ -91,17 +157,13 @@ export async function POST(req: NextRequest) {
 
 export async function GET() {
   try {
-    // Recent views — no full table scan, no exact count
     const { data } = await supabase
       .from('page_views')
-      .select('page, ref, ts, email')
+      .select('page, ref, ts, email, handle, visitor_type, cohort')
       .order('ts', { ascending: false })
       .limit(50);
 
-    return NextResponse.json({
-      recent: data || [],
-    }, { headers: CORS });
-
+    return NextResponse.json({ recent: data || [] }, { headers: CORS });
   } catch {
     return NextResponse.json({ recent: [] }, { headers: CORS });
   }
