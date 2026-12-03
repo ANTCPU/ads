@@ -18,6 +18,7 @@ const supabase    = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 const AGENT_TOKEN = process.env.AGENT_TOKEN || 'antcpu-agent-2026';
+const BASE_URL    = process.env.NEXT_PUBLIC_APP_URL || 'https://antcpu-ads.vercel.app';
 
 export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token');
@@ -38,6 +39,7 @@ export async function GET(req: NextRequest) {
     { data: todayShares },
     { data: challengerRows },
     { data: challengerViews },
+    health,
   ] = await Promise.all([
     supabase.from('ads').select('*').eq('status', 'active').order('points', { ascending: false }),
     supabase.from('ad_signups').select('email, brand_name, status, points, membership_tier, created_at').order('created_at', { ascending: false }).limit(20),
@@ -54,6 +56,8 @@ export async function GET(req: NextRequest) {
       .eq('visitor_type', 'challenger')
       .order('ts', { ascending: false })
       .limit(100),
+    fetch(`${BASE_URL}/api/internship/health`, { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null).catch(() => null),
   ]);
 
   // ── Arena ─────────────────────────────────────────────────
@@ -176,5 +180,14 @@ export async function GET(req: NextRequest) {
       top_pages:    topPages,
     },
     recent_signups: signups || [],
+    internship: health ? {
+      status:              health.status,
+      calendar:            health.calendar,
+      presence:            health.presence,
+      cohort_overview:     health.cohort,
+      needs_attention:     health.ai?.needs_attention     ?? [],
+      recommended_actions: health.ai?.recommended_actions ?? [],
+      ai_context:          health.ai?.context             ?? [],
+    } : null,
   });
 }
