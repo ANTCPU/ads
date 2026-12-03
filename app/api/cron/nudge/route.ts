@@ -1,7 +1,7 @@
 // ============================================================
 // app/api/cron/nudge/route.ts
 // GET — Signal-driven nudge engine
-// Called by Vercel cron every 2h
+// Called by master cron /api/cron — runs 8am UTC daily
 // Works for monthly AND weekly cohorts — no hardcoded dates
 // ============================================================
 
@@ -16,10 +16,8 @@ import { heraldSend }        from '../../../lib/herald';
 import { notifyDiscord, DC } from '../../../lib/discord';
 import {
   checkEmailValidity,
-  checkEmailGate,
   recordEmailSent,
   logEmailSend,
-  gatedNotify,
   logSkippedSend,
 } from '../../../lib/emailGate';
 
@@ -47,7 +45,7 @@ function evaluateSignals(c: any, clock: any): {
 } | null {
   const progress = c.progress_pct ?? 0;
   const hrsSince = Math.round(
-    (Date.now() - new Date(c.last_seen).getTime()) / 3600000
+    (Date.now() - new Date(c.last_seen_at ?? c.created_at ?? Date.now()).getTime()) / 3600000
   );
   const daysLeft = clock?.days_left_total ?? 0;
   const week     = clock?.week ?? 1;
@@ -114,14 +112,15 @@ export async function GET(req: NextRequest) {
   // Clock
   const clock = await fetch('https://antcpu-ads.vercel.app/api/clock', { cache: 'no-store' })
     .then(r => r.json()).catch(() => null);
-  const cohort = clock?.cohort ?? 'november-2026';
+  const cohort = clock?.cohort;
+  if (!cohort) return NextResponse.json({ error: 'clock unavailable' }, { status: 503, headers: CORS });
 
   // Active challengers for current cohort — exclude mentors
   const { data: challengers, error } = await supabase
     .from('challengers')
     .select(`
       id, intern_id, email, handle, first_name, track,
-      progress_pct, last_seen, cohort, elevation_note,
+      progress_pct, last_seen_at, cohort, elevation_note,
       next_gate_id, next_gate_label, next_gate_pct
     `)
     .eq('status', 'active')
@@ -156,8 +155,12 @@ export async function GET(req: NextRequest) {
       continue;
     }
 
-    // Email gate — validity + budget + in-app fallback
-    const gate = await checkEmailGate(supabase, c.email, 'transactional').catch(() => ({ allow: false, reason: 'gate_error' as const }));
+    // Email gate — validity only (bounce/unsub check)
+    // No MIN_ACCOUNT_AGE_DAYS — challengers need nudges from Day 2
+    const validity = await checkEmailValidity(supabase, c.email).catch(() => 'unknown' as const);
+    const gate = (validity === 'bounced' || validity === 'unsubscribed')
+      ? { allow: false as const, reason: validity as 'bounced' | 'unsubscribed' }
+      : { allow: true  as const, reason: 'ok' as const };
 
     // Build context + email regardless — needed for in-app notify
     const ctx = buildContext(c, clock, signal);
@@ -172,14 +175,7 @@ export async function GET(req: NextRequest) {
     });
 
     if (!gate.allow) {
-      // Always fire in-app notification even when email is gated
-      if (gate.reason !== 'bounced' && gate.reason !== 'unsubscribed') {
-        await gatedNotify(supabase, c.email, subject,
-          `You have a new nudge: ${nudgeType}`, 'nudge').catch(() => {});
-        await logNudge(c.intern_id, cohort, signal, nudgeType, {
-          progress: c.progress_pct, track: c.track, handle: c.handle, channel: 'in_app',
-        }).catch(() => {});
-      }
+      // bounced or unsubscribed — log skip, no in-app (they opted out)
       await logSkippedSend(supabase, c.email, `nudge_${nudgeType}`, gate.reason, { segment: 'internship' }).catch(() => {});
       results.push({ handle: c.handle, signal, nudgeType, sent: false, reason: gate.reason });
       continue;
