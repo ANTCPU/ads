@@ -106,7 +106,7 @@ Rankings update live via Scout after every interaction.
 Aria reviews new ads — first ads queue for human review, returning brands auto-approve if clean.
 Herald delivers notifications to the in-app envelope.
 Country champions get 10 antbots — human challengers who drive real engagement on their ad launch.
-The Arena has brands from Pi Network, photography, marketing, and more.
+The Arena has brands from Pi Network, photography, education, marketing, and more.
 `.trim();
 
 // ─── MAC Context — full Map of Pi KB ─────────────────────────────────────────
@@ -122,8 +122,11 @@ Keep answers concise unless the user asks for more detail.
 ── ABOUT MAP OF PI ──────────────────────────────────────────────────────────
 Map of Pi (mapofpi.com) — world's most used Pi Network marketplace.
 Tagline: "More than just a map — it's the future of Pi eCommerce"
-Version 1.8 live. v2 (online shopping) coming soon.
-Stats: 2.1M+ users · 148,000 sellers · 173,000+ transactions
+Version 1.8.5 live. v2 (online shopping + membership) coming soon.
+Stats: 2.1M+ users · 148,000 sellers · 173,000+ transactions · 100,000+ reviews
+Membership tiers: Casual → White → Green → Gold → Double Gold → Triple Gold
+Membership features: Mappi credits (in-app currency) · Online Shopping access · Map Marker Priority · Membership Duration
+Membership signup: mapofpi7689.pinet.com
 Pi price ~$0.17 · Market Cap $1.75B · CMC Rank #42 · Launched Oct 2024
 Awards: 2024 Pi Commerce Hackathon Winner · Pi Fest · Pi Day 2026
 Features: global merchant map · trust scores · EscrowPi escrow · Pi Auth + Payments
@@ -168,6 +171,18 @@ Arena links:
 /mapofpi/create-shop-ad · /mapofpi · /api/embed/mapofpi
 
 ANTCPU affiliation: affiliate partner · 90 days free for Map of Pi team (vs 3-day standard)
+
+
+── ANTCPU EDU ──────────────────────────────────────────────────────────────
+antcpu EDU (antcpu.com/edu) — free online school. No signup, no credit card.
+48 lessons · 4 categories: CPU (Tech), Art, Music, Religion
+Live sessions Mon–Fri: Day 1:00pm EST · Night 6:00pm EST
+Teachers: Antony (CPU/Art/Music) · Chase (Religion)
+Classes: Build Your First Website · Logo Creation Basics · Brand Identity Design
+         Intro to AI · Hip Hop Basics · Podcast Basics · Childrens Bible Stories + more
+Tagline: "Free for everyone. Always."
+Arena ads: promote free classes, recruit teachers, drive catalog traffic
+CTA targets: antcpu.com/edu · antcpu.com/edu/catalog · antcpu.com/edu/teach
 `.trim();
 
 // ─── MAC Shop Context — focused shop builder persona ─────────────────────────
