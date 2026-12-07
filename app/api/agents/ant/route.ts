@@ -242,12 +242,68 @@ const POD_BUILDERS: Record<string, (brand: string, type: string, country: string
   'ant-10': (b, t, c)      => ant10(b, t, c),
 };
 
+
+// ── Brand context registry ────────────────────────────────────────────────────
+// Injected into AI enhancement prompt so Gemini writes brand-aware copy.
+// Add new brands here as the network grows.
+
+const BRAND_CONTEXTS: Record<string, string> = {
+  antcpu: `
+ANTCPU is an automated marketing infrastructure company.
+Products: ANTCPU ADS (Arena ad network) · antcpu.io (internship challenge) · antcpu EDU (free school) · ANTCPU CLOUD (antbot campaigns) · ANTCPU TV (live streaming).
+Tagline: "AI That Runs Your Marketing 24/7"
+Tone: bold, technical, builder-focused. No fluff.
+CTAs: antcpu.com · antcpu-ads.vercel.app/arena · antcpu.io · antcpu.com/edu · antcpu.com/cloud
+Arena position: #2 ranked brand. 365+ points.
+`.trim(),
+
+  edu: `
+ANTCPU EDU is a free online school at antcpu.com/edu.
+48 lessons · 4 categories: CPU (Tech), Art, Music, Religion.
+Live sessions Mon–Fri: Day 1:00pm EST · Night 6:00pm EST.
+Teachers: Antony (CPU/Art/Music) · Chase (Religion).
+No signup. No credit card. Free forever.
+Tone: welcoming, encouraging, accessible. Anyone can start today.
+CTAs: antcpu.com/edu · antcpu.com/edu/catalog · antcpu.com/edu/teach
+`.trim(),
+
+  mapofpi: `
+Map of Pi (mapofpi.com) is the world's most-used Pi Network marketplace.
+Stats: 2.1M+ users · 148,000 sellers · 173,000+ transactions · 100,000+ reviews · 88 countries.
+Version 1.8.5 live. v2 (online shopping + membership) coming soon.
+Membership tiers: Casual → White → Green → Gold → Double Gold → Triple Gold.
+Membership features: Mappi credits · Online Shopping access · Map Marker Priority.
+EscrowPi protects every transaction. KYC verified. Free to list.
+Tone: community-first, Pi-native, global. Real commerce happening now.
+CTAs: mapofpi.com · chatwithmac.com · mapofpi7689.pinet.com (membership)
+`.trim(),
+
+  amanda: `
+Amanda Photography is a professional photography studio in Thomasville, NC.
+Services: portraits, lifestyle, sports, real estate, events, family sessions.
+Current season: Winter 2026. Holiday sessions available — book before December 20.
+Tone: warm, personal, professional. Real moments, real love.
+CTAs: antcpu.com/manda · amandaland.vercel.app
+`.trim(),
+};
+
+function detectBrandContext(brand: string): string {
+  const b = brand.toLowerCase();
+  if (b.includes('antcpu edu') || b.includes('edu'))           return BRAND_CONTEXTS.edu;
+  if (b.includes('antcpu') || b.includes('arena') || b.includes('internship') || b.includes('cloud')) return BRAND_CONTEXTS.antcpu;
+  if (b.includes('map of pi') || b.includes('mapofpi'))        return BRAND_CONTEXTS.mapofpi;
+  if (b.includes('amanda') || b.includes('photography'))       return BRAND_CONTEXTS.amanda;
+  return '';
+}
+
 // ── Optional AI enhancement ───────────────────────────────────────────────────
 async function tryAIEnhancement(base: string, brand: string, type: string, country: string, pod: string): Promise<string | null> {
   const apiKey = process.env.GOOGLE_AI_KEY;
   if (!apiKey) return null;
   try {
-    const prompt = `You are an ANTCPU ADS content enhancer. Improve this ${pod} output for ${brand} (${type}, ${country}). Keep the same structure. Make copy more specific, vivid, and conversion-focused. Output only the improved version — no commentary.\n\n${base}`;
+    const brandCtx = detectBrandContext(brand);
+    const brandSection = brandCtx ? `\n\n── BRAND CONTEXT ──\n${brandCtx}` : '';
+    const prompt = `You are an ANTCPU ADS content enhancer. Improve this ${pod} output for ${brand} (${type}, ${country}). Keep the same structure. Make copy more specific, vivid, and conversion-focused. Output only the improved version — no commentary.${brandSection}\n\n${base}`;
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
       { method: 'POST', headers: { 'Content-Type': 'application/json' },
