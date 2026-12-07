@@ -287,12 +287,29 @@ CTAs: antcpu.com/manda · amandaland.vercel.app
 `.trim(),
 };
 
-function detectBrandContext(brand: string): string {
-  const b = brand.toLowerCase();
-  if (b.includes('antcpu edu') || b.includes('edu'))           return BRAND_CONTEXTS.edu;
-  if (b.includes('antcpu') || b.includes('arena') || b.includes('internship') || b.includes('cloud')) return BRAND_CONTEXTS.antcpu;
-  if (b.includes('map of pi') || b.includes('mapofpi'))        return BRAND_CONTEXTS.mapofpi;
-  if (b.includes('amanda') || b.includes('photography'))       return BRAND_CONTEXTS.amanda;
+async function fetchBrandKB(brand: string): Promise<string> {
+  // 1. Try Supabase brands table by slug match first
+  const b = brand.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  const { data } = await supabase
+    .from('brands')
+    .select('kb, tone, season, cta_primary')
+    .eq('slug', b)
+    .maybeSingle();
+
+  if (data?.kb) {
+    const parts = [data.kb];
+    if (data.tone)        parts.push(`Tone: ${data.tone}`);
+    if (data.season)      parts.push(`Current season: ${data.season}`);
+    if (data.cta_primary) parts.push(`CTA: ${data.cta_primary}`);
+    return parts.join('\n');
+  }
+
+  // 2. Fall back to hardcoded BRAND_CONTEXTS for unregistered brands
+  const bl = brand.toLowerCase();
+  if (bl.includes('antcpu edu') || bl.includes('edu'))           return BRAND_CONTEXTS.edu;
+  if (bl.includes('antcpu') || bl.includes('arena') || bl.includes('internship') || bl.includes('cloud')) return BRAND_CONTEXTS.antcpu;
+  if (bl.includes('map of pi') || bl.includes('mapofpi'))        return BRAND_CONTEXTS.mapofpi;
+  if (bl.includes('amanda') || bl.includes('photography'))       return BRAND_CONTEXTS.amanda;
   return '';
 }
 
@@ -301,7 +318,7 @@ async function tryAIEnhancement(base: string, brand: string, type: string, count
   const apiKey = process.env.GOOGLE_AI_KEY;
   if (!apiKey) return null;
   try {
-    const brandCtx = detectBrandContext(brand);
+    const brandCtx = await fetchBrandKB(brand);
     const brandSection = brandCtx ? `\n\n── BRAND CONTEXT ──\n${brandCtx}` : '';
     const prompt = `You are an ANTCPU ADS content enhancer. Improve this ${pod} output for ${brand} (${type}, ${country}). Keep the same structure. Make copy more specific, vivid, and conversion-focused. Output only the improved version — no commentary.${brandSection}\n\n${base}`;
     const res = await fetch(
