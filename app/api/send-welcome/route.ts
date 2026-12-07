@@ -9,7 +9,7 @@
 // v4 (Sep 2026):
 //   — logEmailSend added — send log populates for Scout monthly report
 //   — logSkippedSend added — gate blocks recorded with reason + segment
-//   — hardcoded super email replaced with NEXT_PUBLIC_SUPER_EMAIL env var
+//   — hardcoded super email replaced with SUPER_EMAIL env var
 //
 // v3 (Sep 2026):
 //   — source param added — TV signups get TV-branded hero + CTA
@@ -39,7 +39,7 @@ const supabase = createClient(
 );
 
 const BASE_URL    = process.env.NEXT_PUBLIC_APP_URL || 'https://antcpu-ads.vercel.app';
-const SUPER_EMAIL = process.env.NEXT_PUBLIC_SUPER_EMAIL || '';
+const SUPER_EMAIL = process.env.SUPER_EMAIL || '';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

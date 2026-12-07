@@ -27,7 +27,7 @@
 // v4 (Sep 2026):
 //   — logEmailSend replaces raw supabase insert — correct schema, no .catch()
 //   — logSkippedSend added to gate block — blocked sends now recorded
-//   — hardcoded super email replaced with NEXT_PUBLIC_SUPER_EMAIL env var
+//   — hardcoded super email replaced with SUPER_EMAIL env var
 //
 // v3 (Sep 2026):
 //   — email_sends insert on every successful send
@@ -62,7 +62,7 @@ const supabase    = createClient(
 );
 
 const BASE_URL    = process.env.NEXT_PUBLIC_APP_URL    || 'https://antcpu-ads.vercel.app';
-const SUPER_EMAIL = process.env.NEXT_PUBLIC_SUPER_EMAIL || '';
+const SUPER_EMAIL = process.env.SUPER_EMAIL || '';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

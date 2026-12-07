@@ -16,7 +16,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     if (!stored) { router.push('/'); return; }
     try {
       const u = JSON.parse(stored);
-      const superEmail = process.env.NEXT_PUBLIC_SUPER_EMAIL || '';
+      const superEmail = '';
       const isSuper = u.role === 'super' || (superEmail && u.email === superEmail);
       if (!isSuper) router.push('/dashboard/user');
     } catch {

@@ -5,7 +5,7 @@
 // DELETE { email, badge_slug, viewer_email, reason? } → revoke, triggers consequence chain
 //
 // Award source is always: "Ad Arena Badge System"
-// Auth: viewer_email must match NEXT_PUBLIC_SUPER_EMAIL
+// Auth: viewer_email must match SUPER_EMAIL
 //
 // Consequence chain on revoke:
 //   1 revocation  → in-app nudge
@@ -24,7 +24,7 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
-const SUPER_EMAIL  = process.env.NEXT_PUBLIC_SUPER_EMAIL || 'antcpu@gmail.com';
+const SUPER_EMAIL  = process.env.SUPER_EMAIL || 'antcpu@gmail.com';
 const BASE_URL     = process.env.NEXT_PUBLIC_APP_URL     || 'https://antcpu-ads.vercel.app';
 const AWARD_SOURCE = 'Ad Arena Badge System';
 

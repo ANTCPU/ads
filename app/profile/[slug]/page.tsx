@@ -45,7 +45,7 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
-const SUPER_EMAIL = process.env.NEXT_PUBLIC_SUPER_EMAIL || '';
+const SUPER_EMAIL = '';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

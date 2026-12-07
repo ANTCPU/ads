@@ -46,7 +46,7 @@ const supabase = createClient(
 
 // ─── Env ──────────────────────────────────────────────────────────────────────
 const APP_URL     = process.env.NEXT_PUBLIC_APP_URL     || 'https://antcpu-ads.vercel.app';
-const SUPER_EMAIL = process.env.NEXT_PUBLIC_SUPER_EMAIL || '';
+const SUPER_EMAIL = '';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type Ad = {

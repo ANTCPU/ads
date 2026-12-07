@@ -36,7 +36,7 @@ const supabase = createClient(
 );
 
 // ─── Env ──────────────────────────────────────────────────────────────────────
-const SUPER_EMAIL     = process.env.NEXT_PUBLIC_SUPER_EMAIL || '';
+const SUPER_EMAIL     = '';
 const SOCIAL_PACK_API = 'https://amandaland.vercel.app/api/social-pack';
 
 // ─── Mobile share platforms — top 3 only ─────────────────────────────────────

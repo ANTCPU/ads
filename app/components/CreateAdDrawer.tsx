@@ -74,7 +74,7 @@ export default function CreateAdDrawer({ open, onClose, user, onSuccess, initial
   const [targetBrand,   setTargetBrand]   = useState('');
   const [urlHint,       setUrlHint]       = useState('');
 
-  const SUPER_EMAIL  = process.env.NEXT_PUBLIC_SUPER_EMAIL || '';
+  const SUPER_EMAIL  = '';
   const isAdmin      = !!(SUPER_EMAIL && user.email === SUPER_EMAIL) || user.trialStatus === 'team';
   const isTeam       = user.trialStatus === 'team';
   const accent       = isAdmin ? '#f0883e' : isTeam ? '#7928ca' : '#0070f3';

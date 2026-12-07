@@ -5,7 +5,7 @@
 // Award source is always: "Ad Arena Badge System"
 // Never a person's name or email — consistent, trustworthy, system identity.
 //
-// Auth: CRON_SECRET header OR viewer email matches NEXT_PUBLIC_SUPER_EMAIL.
+// Auth: CRON_SECRET header OR viewer email matches SUPER_EMAIL.
 // Both paths are server-verified — client cannot spoof.
 //
 // GET    ?email=x
@@ -45,7 +45,7 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
-const SUPER_EMAIL = process.env.NEXT_PUBLIC_SUPER_EMAIL || 'antcpu@gmail.com';
+const SUPER_EMAIL = process.env.SUPER_EMAIL || 'antcpu@gmail.com';
 const BASE_URL    = process.env.NEXT_PUBLIC_APP_URL     || 'https://antcpu-ads.vercel.app';
 const AWARD_SOURCE = 'Ad Arena Badge System';
 
