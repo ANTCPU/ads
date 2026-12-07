@@ -16,7 +16,9 @@
 //     id, name, slug, campaign, label, icon, color,
 //     logo_url, site_url, tagline, og_image_url,
 //     arena_url, dashboard_url, owner_email,
-//     twitter, youtube, discord, telegram, active
+//     twitter, youtube, discord, telegram, instagram, active,
+//     tone, category, season, cta_primary, cta_label,
+//     kb, kb_updated_at
 //   }]
 // }
 // ─────────────────────────────────────────────────────────────────────────────
@@ -49,7 +51,9 @@ export async function GET() {
         id, name, slug, campaign, label, icon, color,
         logo_url, site_url, tagline, og_image_url,
         arena_url, dashboard_url, owner_email,
-        twitter, youtube, discord, telegram, active,
+        twitter, youtube, discord, telegram, instagram, active,
+        tone, category, season, cta_primary, cta_label,
+        kb, kb_updated_at,
         created_at
       `)
       .eq('active', true)
