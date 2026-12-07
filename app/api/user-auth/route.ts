@@ -13,6 +13,41 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient }              from '@supabase/supabase-js';
 
+// ─── In-memory rate limiter ───────────────────────────────────────────────────
+// 10 attempts per IP per 15 min window.
+// Per-instance only — replace with @vercel/kv for cross-instance enforcement.
+
+const _authAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(ip: string): boolean {
+  const now    = Date.now();
+  const window = 15 * 60 * 1000;
+  const max    = 10;
+  const entry  = _authAttempts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    _authAttempts.set(ip, { count: 1, resetAt: now + window });
+    return true;
+  }
+  if (entry.count >= max) return false;
+  entry.count++;
+  return true;
+}
+
+// ─── Super admin check — server-side only ────────────────────────────────────
+// SUPER_EMAIL + SUPER_PIN live in env — never NEXT_PUBLIC_.
+// Client sees identical response to a normal PIN user.
+
+function isSuperAdmin(email: string): boolean {
+  const s = process.env.SUPER_EMAIL || '';
+  return s.length > 0 && email === s;
+}
+
+function superPinValid(pin: string): boolean {
+  return pin === (process.env.SUPER_PIN || '');
+}
+
+
+
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -30,6 +65,38 @@ function notify(email: string, type: string, title: string, message: string) {
 
 export async function POST(req: NextRequest) {
   try {
+    // ── Rate limit ────────────────────────────────────────────────────────────
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+            ?? req.headers.get('x-real-ip')
+            ?? 'unknown';
+
+    if (!checkRateLimit(ip)) {
+      return NextResponse.json(
+        { ok: false, error: 'Too many attempts. Try again in 15 minutes.' },
+        { status: 429 }
+      );
+    }
+
+    // ── Super admin — server-side PIN check ───────────────────────────────────
+    const norm_early = String((await req.clone().json()).email || '').trim().toLowerCase();
+    if (isSuperAdmin(norm_early)) {
+      const pin_early = String((await req.clone().json()).pin || '').trim();
+      if (pin_early === '__check__') {
+        return NextResponse.json({ ok: true, hasPinSet: true });
+      }
+      if (!superPinValid(pin_early)) {
+        return NextResponse.json({ ok: false, error: 'Invalid PIN' }, { status: 401 });
+      }
+      return NextResponse.json({
+        ok: true,
+        user: {
+          email: norm_early, name: 'Antony', brand: 'ANTCPU',
+          trialStatus: 'team', role: 'super',
+          membershipTier: 'team', streakDays: 0, country: '',
+        }
+      });
+    }
+
     const body = await req.json();
     const { email, pin } = body;
 

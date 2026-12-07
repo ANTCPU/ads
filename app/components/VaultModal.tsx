@@ -99,7 +99,6 @@ export default function VaultModal({
   const [loading,   setLoading]   = useState(false);
   const [vaultMsg,  setVaultMsg]  = useState<string>(VAULT_MSGS[0]);
   const [hasPinSet, setHasPinSet] = useState(false);
-  const [isSuper,   setIsSuper]   = useState(false);
   const [showPin,   setShowPin]   = useState(false);
 
   // Reset state on close
@@ -112,7 +111,6 @@ export default function VaultModal({
       setName('');
       setBrand('');
       setError('');
-      setIsSuper(false);
       setHasPinSet(false);
       setShowPin(false);
       setVaultMsg(VAULT_MSGS[0]);
@@ -130,16 +128,8 @@ export default function VaultModal({
     setVaultMsg(VAULT_MSGS[1]);
 
     try {
-      const SUPER_EMAIL = process.env.NEXT_PUBLIC_SUPER_EMAIL || '';
-
-      if (SUPER_EMAIL && norm === SUPER_EMAIL) {
-        setIsSuper(true);
-        setHasPinSet(true);
-        setStep('pin');
-        setVaultMsg('Admin access detected. Enter your PIN.');
-        setLoading(false);
-        return;
-      }
+      // Super admin check handled server-side in /api/user-auth
+      // Client sees identical flow to a normal PIN user — no email exposed here.
 
       const res  = await fetch('/api/user-auth', {
         method:  'POST',
@@ -233,9 +223,7 @@ export default function VaultModal({
     setVaultMsg(VAULT_MSGS[2]);
 
     try {
-      let session: VaultUser;
-
-      if (isSuper || hasPinSet) {
+      let session: VaultUser;      if (hasPinSet) {
         const res = await fetch('/api/user-auth', {
           method:  'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -256,7 +244,7 @@ export default function VaultModal({
           name:        user.name        || '',
           brand:       user.brand       || '',
           trialStatus: user.trialStatus || 'team',
-          role:        isSuper ? 'super' : (user.role || 'user'),
+          role:        user.role || 'user',
         };
 
       } else {

@@ -36,6 +36,18 @@ export function t(locale: Locale, key: string): string {
   return translations[locale]?.[key] ?? translations['en']?.[key] ?? key;
 }
 
+
+// ─── Async loader — server components only ────────────────────────────────────
+// Loads only the requested locale + en fallback.
+// Use in server components: const t = await loadTranslations(locale)
+// Zero client bundle cost — never import this in 'use client' files.
+
+export async function loadTranslations(locale: Locale): Promise<(key: string) => string> {
+  const dict = translations[locale]     ?? translations['en'];
+  const base = translations['en'];
+  return (key: string) => dict[key] ?? base[key] ?? key;
+}
+
 export function isRTL(locale: Locale): boolean {
   return translations[locale]?.rtl === 'true';
 }

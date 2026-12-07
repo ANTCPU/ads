@@ -24,6 +24,27 @@ import { createClient }              from '@supabase/supabase-js';
 import { notifyDiscord, DC }         from '../../lib/discord';
 import { awardBadge }                from '../../lib/badges';
 
+// ─── In-memory rate limiter ───────────────────────────────────────────────────
+// 5 signups per IP per hour.
+
+const _signupAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function checkSignupLimit(ip: string): boolean {
+  const now    = Date.now();
+  const window = 60 * 60 * 1000;
+  const max    = 5;
+  const entry  = _signupAttempts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    _signupAttempts.set(ip, { count: 1, resetAt: now + window });
+    return true;
+  }
+  if (entry.count >= max) return false;
+  entry.count++;
+  return true;
+}
+
+
+
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -33,6 +54,18 @@ const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://antcpu-ads.vercel.a
 
 export async function POST(req: NextRequest) {
   try {
+    // ── Rate limit ────────────────────────────────────────────────────────────
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+            ?? req.headers.get('x-real-ip')
+            ?? 'unknown';
+
+    if (!checkSignupLimit(ip)) {
+      return NextResponse.json(
+        { error: 'Too many signups from this location. Try again later.' },
+        { status: 429 }
+      );
+    }
+
     const { email, name, brand, source } = await req.json();
 
     if (!email || !name) {

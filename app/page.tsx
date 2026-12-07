@@ -1139,6 +1139,51 @@ export default function SplashPage({ locale = 'en' }: { locale?: Locale }) {
           </div>
         </section>
 
+        {/* ── BRAND AI BRIDGE ── */}
+        <section style={{
+          borderTop:  `1px solid ${C.border}`,
+          borderBottom: `1px solid ${C.border}`,
+          background: '#0d0d0d',
+          padding:    'clamp(32px,4vw,48px) 0',
+        }}>
+          <div style={{ ...sec, display: 'flex', alignItems: 'center',
+            justifyContent: 'space-between', flexWrap: 'wrap', gap: 20 }}>
+            <div>
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '3px',
+                textTransform: 'uppercase', color: C.muted2, marginBottom: 8 }}>
+                Building from scratch?
+              </div>
+              <div style={{ fontWeight: 800, fontSize: 18, color: C.white, marginBottom: 6 }}>
+                Brand AI builds the full picture.
+              </div>
+              <div style={{ fontSize: 13, color: C.muted, maxWidth: 420, lineHeight: 1.65 }}>
+                Connections, identity, AI infrastructure — ChatGPT, Zapier,
+                TikTok, Instagram. Build your brand first, then bring it here
+                and run it in the Arena.
+              </div>
+            </div>
+            <a
+              href="https://antcpu-ai.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cta"
+              style={{
+                background:     C.purple,
+                color:          '#fff',
+                border:         'none',
+                borderRadius:   '10px',
+                padding:        '13px 28px',
+                fontWeight:     800,
+                fontSize:       '15px',
+                textDecoration: 'none',
+                display:        'inline-block',
+                flexShrink:     0,
+              }}>
+              Build your brand first → Brand AI
+            </a>
+          </div>
+        </section>
+
         {/* ── FINAL CTA ── */}
         <section style={{ ...pad }}>
           <div style={{ ...sec, textAlign: 'center' }}>
