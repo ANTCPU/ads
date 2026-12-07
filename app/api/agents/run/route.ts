@@ -34,7 +34,7 @@ async function logToTower(agentName: string, channel: string, status: string, to
     body: JSON.stringify({
       node_id:     'agents-run',
       action:      'gemini_call',
-      message:     `[gemini-2.5-flash] ${agentName} · ${channel} — ${status} — ${tokens} tokens`,
+      message:     `[gemini-3.8-flash] ${agentName} · ${channel} — ${status} — ${tokens} tokens`,
       status:      status === 'complete' ? 'active' : 'warn',
       priority:    3,
       reward:      '0',
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
 
     // ── Call Gemini ───────────────────────────────────────────────────────────
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
       {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },

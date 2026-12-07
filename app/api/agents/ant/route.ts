@@ -249,7 +249,7 @@ async function tryAIEnhancement(base: string, brand: string, type: string, count
   try {
     const prompt = `You are an ANTCPU ADS content enhancer. Improve this ${pod} output for ${brand} (${type}, ${country}). Keep the same structure. Make copy more specific, vivid, and conversion-focused. Output only the improved version — no commentary.\n\n${base}`;
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
       { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 1000, temperature: 0.6 } }) }
     );
