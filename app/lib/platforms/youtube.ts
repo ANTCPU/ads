@@ -7,13 +7,13 @@ import { getHashtags } from '../content/hashtags';
 // Channel ID format: UCxxxxxxxxxxxxxxxxxxxxxxxxx (24 chars)
 
 export const YOUTUBE_CHANNELS: Record<string, { channelId: string; handle: string }> = {
-  mapofpi: {
-    channelId: 'UCxxxxxxxxxxxxxxxxxxxxxxxxx', // TODO: replace with real Map of Pi channel ID
-    handle:    '@mapofpi',
-  },
   antcpu: {
-    channelId: 'UCxxxxxxxxxxxxxxxxxxxxxxxxx', // TODO: replace with real ANTCPU channel ID
+    channelId: 'UCNB2II3JG2IK964oJFDHvww', // TODO: replace with real Map of Pi channel ID
     handle:    '@antcpu',
+  },
+  mapofpi: {
+    channelId: 'UC8famQMH5nZU3ElFKqLGgog', // TODO: replace with real ANTCPU channel ID
+    handle:    '@mapofpi',
   },
 };
 
