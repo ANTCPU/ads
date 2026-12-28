@@ -12,19 +12,30 @@
 // System posts: author_type = 'system' blocked on POST
 //               written directly via SQL only
 //
-// v2 (Oct 2026) — accept handle OR intern_id on POST
-//               — status filter removed for mentors + leads
-// v3 (Nov 2026) — mentors room added to VALID_ROOMS
-//               — cohort optional on GET (null = global)
-//               — mentor/guest author_type bypass cohort check
-//               — author_type no longer hardcoded to 'challenger'
-//               — mentors room read-only for challengers
-//               — rate limit: 30s between messages per author
-//               — paused/stalled accounts blocked from posting
+// v4 (Dec 2026):
+// — Discord: notifyOffice() wired on every POST success
+//   Each room fires to its own webhook channel via lib/discord.ts
+//   Room color mapping: dev=blue, marketing=orange,
+//   standups=green, mentors=gold, general=teal
+//   Fires after insert — non-blocking, fire and forget
+//
+// v3 (Nov 2026):
+// — mentors room added to VALID_ROOMS
+// — cohort optional on GET (null = global)
+// — mentor/guest author_type bypass cohort check
+// — author_type no longer hardcoded to 'challenger'
+// — mentors room read-only for challengers
+// — rate limit: 30s between messages per author
+// — paused/stalled accounts blocked from posting
+//
+// v2 (Oct 2026):
+// — accept handle OR intern_id on POST
+// — status filter removed for mentors + leads
 // ============================================================
 
 import { createClient }              from '@supabase/supabase-js';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse }  from 'next/server';
+import { notifyOffice, DC }           from '../../../lib/discord';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -44,7 +55,16 @@ const ELEVATED_TYPES = new Set(['mentor', 'guest']);
 const MAX_LENGTH     = 500;
 const DEFAULT_LIMIT  = 50;
 const MAX_LIMIT      = 100;
-const RATE_LIMIT_MS  = 30000; // 30 seconds between messages
+const RATE_LIMIT_MS  = 30000;
+
+// ── Room → Discord color mapping ──────────────────────────────
+const ROOM_COLOR: Record<string, number> = {
+  dev:       DC.blue,
+  marketing: DC.orange,
+  standups:  DC.green,
+  mentors:   DC.gold,
+  general:   DC.teal,
+};
 
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS });
@@ -64,37 +84,20 @@ export async function GET(req: NextRequest) {
 
     if (!VALID_ROOMS.has(room)) {
       return NextResponse.json(
-        { error: `room must be one of: ${[...VALID_ROOMS].join(', ')}` },
+        { error: 'room must be one of: ' + [...VALID_ROOMS].join(', ') },
         { status: 400, headers: CORS }
       );
     }
 
     let query = supabase
       .from('office_messages')
-      .select(`
-        id,
-        room,
-        author_id,
-        author_name,
-        author_type,
-        track,
-        content,
-        is_pinned,
-        is_system,
-        created_at
-      `)
+      .select('id, room, author_id, author_name, author_type, track, content, is_pinned, is_system, created_at')
       .eq('room', room)
       .order('created_at', { ascending: false })
       .limit(limit);
 
-    // cohort null = global — fetch across all cohorts
-    if (cohort) {
-      query = query.eq('cohort', cohort);
-    }
-
-    if (before) {
-      query = query.lt('created_at', before);
-    }
+    if (cohort) query = query.eq('cohort', cohort);
+    if (before) query = query.lt('created_at', before);
 
     const { data, error } = await query;
 
@@ -108,22 +111,13 @@ export async function GET(req: NextRequest) {
     const messages = (data ?? []).reverse();
 
     return NextResponse.json(
-      {
-        messages,
-        room,
-        cohort,
-        count:    messages.length,
-        has_more: messages.length === limit,
-      },
+      { messages, room, cohort, count: messages.length, has_more: messages.length === limit },
       { headers: CORS }
     );
 
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : 'Unknown error';
-    return NextResponse.json(
-      { error: message },
-      { status: 500, headers: CORS }
-    );
+    return NextResponse.json({ error: message }, { status: 500, headers: CORS });
   }
 }
 
@@ -168,7 +162,7 @@ export async function POST(req: NextRequest) {
     // ── Validate room ─────────────────────────────────────────
     const cleanRoom = VALID_ROOMS.has(room) ? room : 'general';
 
-    // ── Resolve challenger — accept handle OR intern_id ───────
+    // ── Resolve challenger ────────────────────────────────────
     const isInternId = lookup.startsWith('intern-');
     const { data: challenger } = await supabase
       .from('challengers')
@@ -194,7 +188,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // ── Elevated types — mentors + guests bypass cohort check ─
+    // ── Elevated types bypass cohort + track checks ───────────
     const cleanType  = String(author_type).toLowerCase();
     const isElevated = ELEVATED_TYPES.has(cleanType) ||
                        ELEVATED_TYPES.has(String(challenger.profile_type ?? '').toLowerCase());
@@ -207,7 +201,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // ── Cohort check — challengers post in own cohort only ────
+    // ── Cohort check ──────────────────────────────────────────
     if (!isElevated && cohort && challenger.cohort !== cohort) {
       return NextResponse.json(
         { error: 'Cohort mismatch' },
@@ -215,7 +209,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // ── Track room check — dev/marketing are track-gated ─────
+    // ── Track room check ──────────────────────────────────────
     if (!isElevated) {
       if (cleanRoom === 'dev' && challenger.track !== 'dev') {
         return NextResponse.json(
@@ -274,6 +268,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // ── Discord — fire and forget ─────────────────────────────
+    // notifyOffice maps room → office_* event → correct webhook
+    // Falls back to DISCORD_INTERN if room-specific var not set
+    notifyOffice(cleanRoom, {
+      title:       '\u{1F4AC} ' + (challenger.handle ?? challenger.first_name) + ' \u00B7 #' + cleanRoom,
+      description: cleanContent.slice(0, 200),
+      color:       ROOM_COLOR[cleanRoom] ?? DC.teal,
+      fields: [
+        { name: 'Track',  value: challenger.track  ?? '\u2014', inline: true },
+        { name: 'Cohort', value: cohort ?? challenger.cohort ?? '\u2014', inline: true },
+      ],
+      footer: cleanRoom + ' \u00B7 ' + new Date().toISOString().slice(0, 10),
+      url:    'https://antcpu.io/dashboard/?room=' + cleanRoom,
+    }).catch(() => {});
+
     return NextResponse.json(
       { ok: true, message },
       { status: 201, headers: CORS }
@@ -282,9 +291,6 @@ export async function POST(req: NextRequest) {
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : 'Unknown error';
     console.error('[internship/office] POST error:', message);
-    return NextResponse.json(
-      { error: message },
-      { status: 500, headers: CORS }
-    );
+    return NextResponse.json({ error: message }, { status: 500, headers: CORS });
   }
 }
