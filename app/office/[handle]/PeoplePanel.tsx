@@ -31,7 +31,7 @@ function relativeTime(iso: string): string {
   return `${Math.floor(h / 24)}d ago`;
 }
 
-const KNOWN_COHORTS = ['october-2026', 'november-2026', 'december-2026'];
+const KNOWN_COHORTS = ['october-2026', 'november-2026', 'december-2026', 'january-2027'];
 
 function cohortDisplayLabel(slug: string, currentCohort: string): string {
   if (slug === currentCohort) return 'Current';

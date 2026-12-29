@@ -22,7 +22,7 @@ type Challenger = {
 };
 
 const RANK_ICON = ['🥇','🥈','🥉'];
-const KNOWN_COHORTS = ['november-2026', 'december-2026'];
+const KNOWN_COHORTS = ['november-2026', 'december-2026', 'january-2027'];
 
 export default function ChallengeLeaderboardModule(_ctx: ModuleContext) {
   const [challengers, setChallengers] = useState<Challenger[]>([]);

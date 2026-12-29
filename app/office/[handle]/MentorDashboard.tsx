@@ -33,7 +33,7 @@ const MOOD: Record<string, string> = {
 
 const FLAG_OPTIONS = ['none', 'nudge', 'at-risk', 'stalled', 'shining'] as const;
 
-const KNOWN_COHORTS = ['november-2026', 'december-2026'];
+const KNOWN_COHORTS = ['november-2026', 'december-2026', 'january-2027'];
 
 // ── MoodBar ───────────────────────────────────────────────────
 function MoodBar({ challengers, accent }: { challengers: Challenger[]; accent: string }) {
