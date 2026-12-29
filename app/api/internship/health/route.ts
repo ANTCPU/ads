@@ -76,6 +76,7 @@ async function pingDm(cohort: string): Promise<string> {
         sender_intern_id:    'intern-antcpu-001',
         recipient_intern_id: 'intern-mentor-mkt',
         content:             '⚡ health probe — DM system check',
+        is_system:           true,
         cohort,
       }),
     });
@@ -135,7 +136,7 @@ export async function GET(req: Request) {
     supabase.from('office_messages').select('*', { count: 'exact', head: true })
       .gt('created_at', new Date(Date.now() - 86400000).toISOString()),
     supabase.from('sessions')      .select('*', { count: 'exact', head: true })
-      .gt('last_seen_at', new Date(Date.now() - 3600000).toISOString()),
+      .gt('last_seen', new Date(Date.now() - 3600000).toISOString()),
     supabase.from('user_badges')   .select('*', { count: 'exact', head: true }),
     supabase.from('direct_messages').select('*', { count: 'exact', head: true }),
   ]);

@@ -344,8 +344,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Discord — notifyInternship replaces raw webhook fetch
-    // Flagged messages insert silently — skip Discord
-    if (!flagged) {
+    // Flagged + system messages skip Discord
+    if (!flagged && !body.is_system) {
       const isReply    = !!parent_id;
       const trackEmoji = sender.track === 'marketing' ? '\u{1F4E3}' : '\u{1F4BB}';
 
