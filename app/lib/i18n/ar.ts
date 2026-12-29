@@ -125,7 +125,7 @@ export const ar: Record<string, string> = {
   final_signin:             'موجود بالفعل في الساحة؟ سجّل دخولك',
 
   // FOOTER
-  footer_copy:              '2026 ANTCPU ADS — antcpu.com',
+  footer_copy:              '© 2027 ANTCPU ADS — antcpu.com',
 
   // LOGIN / SIGNUP FORM
   login_badge:              'حالة النشر: نشط',

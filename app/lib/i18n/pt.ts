@@ -125,7 +125,7 @@ export const pt: Record<string, string> = {
   final_signin:             'Ja esta na Arena? Entrar',
 
   // FOOTER
-  footer_copy:              '2026 ANTCPU ADS — antcpu.com',
+  footer_copy:              '© 2027 ANTCPU ADS — antcpu.com',
 
   // LOGIN / SIGNUP FORM
   login_badge:              'Status de implantacao: Ativo',

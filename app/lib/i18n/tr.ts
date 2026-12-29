@@ -122,7 +122,7 @@ export const tr: Record<string, string> = {
   final_signin:             'Zaten Arena\'da mısınız? Giriş yapın',
 
   // FOOTER
-  footer_copy:              '2026 ANTCPU ADS — antcpu.com',
+  footer_copy:              '© 2027 ANTCPU ADS — antcpu.com',
 
   // LOGIN / SIGNUP FORM
   login_badge:              'Dağıtım Durumu: Aktif',

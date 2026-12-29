@@ -125,7 +125,7 @@ export const zh: Record<string, string> = {
   final_signin:             '已在竞技场？登录',
 
   // FOOTER
-  footer_copy:              '2026 ANTCPU ADS — antcpu.com',
+  footer_copy:              '© 2027 ANTCPU ADS — antcpu.com',
 
   // LOGIN / SIGNUP FORM
   login_badge:              '部署状态：活跃',

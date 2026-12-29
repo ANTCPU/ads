@@ -122,7 +122,7 @@ export const ko: Record<string, string> = {
   final_signin:             '이미 아레나에 계신가요? 로그인',
 
   // FOOTER
-  footer_copy:              '2026 ANTCPU ADS — antcpu.com',
+  footer_copy:              '© 2027 ANTCPU ADS — antcpu.com',
 
   // LOGIN / SIGNUP FORM
   login_badge:              '배포 상태: 활성',

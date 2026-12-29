@@ -122,7 +122,7 @@ export const id: Record<string, string> = {
   final_signin:             'Sudah di Arena? Masuk',
 
   // FOOTER
-  footer_copy:              '2026 ANTCPU ADS — antcpu.com',
+  footer_copy:              '© 2027 ANTCPU ADS — antcpu.com',
 
   // LOGIN / SIGNUP FORM
   login_badge:              'Status Penerapan: Aktif',

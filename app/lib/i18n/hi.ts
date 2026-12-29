@@ -125,7 +125,7 @@ export const hi: Record<string, string> = {
   final_signin:             'पहले से एरेना में हैं? साइन इन करें',
 
   // FOOTER
-  footer_copy:              '2026 ANTCPU ADS — antcpu.com',
+  footer_copy:              '© 2027 ANTCPU ADS — antcpu.com',
 
   // LOGIN / SIGNUP FORM
   login_badge:              'डिप्लॉयमेंट स्टेटस: सक्रिय',

@@ -122,7 +122,7 @@ export const vi: Record<string, string> = {
   final_signin:             'Đã có trong Arena? Đăng nhập',
 
   // FOOTER
-  footer_copy:              '2026 ANTCPU ADS — antcpu.com',
+  footer_copy:              '© 2027 ANTCPU ADS — antcpu.com',
 
   // LOGIN / SIGNUP FORM
   login_badge:              'Trạng thái triển khai: Hoạt động',

@@ -120,7 +120,7 @@ export const en: Record<string, string> = {
   final_signin:             'Already in the Arena? Sign In →',
 
   // FOOTER
-  footer_copy:              '© 2026 ANTCPU ADS. All rights reserved.',
+  footer_copy:              '© 2027 ANTCPU ADS. All rights reserved.',
 
   // LOGIN / SIGNUP FORM
   login_badge:              'Join the Arena',
