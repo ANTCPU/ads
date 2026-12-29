@@ -737,6 +737,59 @@ function CommunityPostButton({
   );
 }
 
+
+// ── Weekly Task Strip ─────────────────────────────────────────
+function WeeklyTaskStrip({
+  progress, track, handle, accent, border, subtext
+}: {
+  progress: number; track: string; handle: string;
+  accent: string; border: string; subtext: string;
+}) {
+  const gates = [
+    { id: 'w-d1', pct: 15, label: 'Profile + Intro',    devUrl: `/office/${handle}`,                          mktUrl: `/office/${handle}` },
+    { id: 'w-d2', pct: 35, label: 'Arena Action',        devUrl: 'https://github.com/ANTCPU/ads/pulls',        mktUrl: 'https://antcpu-ads.vercel.app/arena' },
+    { id: 'w-d3', pct: 60, label: 'On a Team',           devUrl: 'https://antcpu-ads.vercel.app/office/',      mktUrl: 'https://antcpu-ads.vercel.app/office/' },
+    { id: 'w-d4', pct: 80, label: 'Collab Done',         devUrl: 'https://github.com/ANTCPU/ads/pulls',        mktUrl: 'https://antcpu-ads.vercel.app/arena' },
+    { id: 'w-d5', pct: 100, label: 'Showcase',           devUrl: 'https://github.com/ANTCPU/ads/pulls',        mktUrl: 'https://antcpu-ads.vercel.app/arena' },
+  ];
+
+  return (
+    <div className="mb-5 rounded-xl overflow-hidden" style={{ border: `1px solid ${border}` }}>
+      <div className="px-3 py-2 text-xs font-bold" style={{ background: 'rgba(255,255,255,0.04)', color: subtext, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+        ⚡ Weekly Tasks
+      </div>
+      <div className="flex overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+        {gates.map((g, i) => {
+          const done   = progress >= g.pct;
+          const active = !done && (i === 0 || progress >= gates[i - 1].pct);
+          const url    = track === 'marketing' ? g.mktUrl : g.devUrl;
+          const icon   = done ? '✅' : active ? '→' : '🔒';
+          const bg     = done   ? `${accent}18` : active ? `${accent}30` : 'transparent';
+          const col    = done   ? accent : active ? accent : subtext;
+          const op     = (!done && !active) ? 0.4 : 1;
+          return (
+            <a key={g.id} href={active ? url : undefined}
+              target={url?.startsWith('http') ? '_blank' : undefined}
+              rel="noopener noreferrer"
+              style={{
+                flex: '0 0 auto', minWidth: 80, padding: '10px 8px',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
+                background: bg, borderRight: `1px solid ${border}`,
+                textDecoration: 'none', opacity: op,
+                cursor: active ? 'pointer' : 'default',
+              }}>
+              <span style={{ fontSize: '1rem' }}>{icon}</span>
+              <span style={{ fontSize: '0.58rem', fontWeight: 700, color: col, textAlign: 'center', lineHeight: 1.3 }}>
+                {g.label}
+              </span>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // ── Main Component ────────────────────────────────────────────
 
 export default function OfficeClient({ data }: { data: OfficeData }) {
@@ -994,7 +1047,42 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
             </div>
           </div>
 
-                    {/* ── Office Banner ── */}
+          
+          {/* ── Welcome Banner — first visit, progress < 15% ── */}
+          {isOwner && !isTeam && (data.progress_pct ?? 0) < 15 && mounted && (
+            <div className="rounded-xl p-4 mb-5 relative overflow-hidden"
+              style={{
+                background: 'linear-gradient(135deg, #7928ca22 0%, #2563eb22 100%)',
+                border: `1px solid ${theme.accent}40`,
+              }}>
+              <div style={{ position: 'absolute', top: -10, right: -10, fontSize: '5rem', opacity: 0.06, lineHeight: 1 }}>⚡</div>
+              <div className="text-xs font-bold mb-1" style={{ color: theme.accent, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                Welcome to your office
+              </div>
+              <div className="text-base font-black mb-1" style={{ color: theme.text }}>
+                This is your home base, {data.name.split(' ')[0]}.
+              </div>
+              <div className="text-xs mb-3" style={{ color: theme.subtext, lineHeight: 1.6 }}>
+                {data.track === 'marketing'
+                  ? 'Your Arena ad is being built. Complete your profile and post your first intro below.'
+                  : 'Your Arena ad is being built. Complete your profile and post your first intro below.'}
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                <a href="https://antcpu-ads.vercel.app/agents/mac" target="_blank" rel="noopener noreferrer"
+                  className="text-xs font-bold px-3 py-1.5 rounded-lg"
+                  style={{ background: theme.accent, color: '#000', textDecoration: 'none' }}>
+                  ⚡ Build Arena Ad →
+                </a>
+                <a href="https://antcpu.io/community/" target="_blank" rel="noopener noreferrer"
+                  className="text-xs font-bold px-3 py-1.5 rounded-lg"
+                  style={{ background: 'rgba(255,255,255,0.08)', color: theme.text, textDecoration: 'none', border: `1px solid ${theme.border}` }}>
+                  💬 Community →
+                </a>
+              </div>
+            </div>
+          )}
+
+          {/* ── Office Banner ── */}
           <OfficeBanner
             bannerUrl={data.banner_url}
             bannerLink={null}
@@ -1082,7 +1170,7 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
           )}
 
           {/* ── Stats grid ── */}
-          <div className="grid grid-cols-4 gap-3 mb-8">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
             {[
               { label: 'Tasks',     value: data.tasks_done,        icon: '✅' },
               { label: 'Submitted', value: data.submissions,       icon: '📤' },
@@ -1108,6 +1196,19 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
             accent={theme.accent}
               border={theme.border}
           />}
+
+
+          {/* ── Weekly Task Strip — shows when progress < 100% ── */}
+          {!isTeam && (data.progress_pct ?? 0) < 100 && (
+            <WeeklyTaskStrip
+              progress={data.progress_pct ?? 0}
+              track={data.track}
+              handle={data.handle}
+              accent={theme.accent}
+              border={theme.border}
+              subtext={theme.subtext}
+            />
+          )}
 
           {/* ── Message Panel ── */}
           <OfficeMessagePanel
@@ -1436,6 +1537,9 @@ export default function OfficeClient({ data }: { data: OfficeData }) {
           )}
 
           {/* ── Share strip ── */}
+          <div className="mb-2 text-xs font-bold" style={{ color: theme.subtext, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+            📤 Share Your Office
+          </div>
           <OfficeShareStrip
             handle={data.handle}
             name={data.name}
