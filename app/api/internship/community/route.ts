@@ -16,6 +16,7 @@
 // ============================================================
 
 import { createClient }             from '@supabase/supabase-js';
+import { notifyDiscord, DC }         from '../../../lib/discord';
 import { NextRequest, NextResponse } from 'next/server';
 
 const supabase = createClient(
@@ -378,23 +379,17 @@ export async function POST(req: NextRequest) {
     }
 
     // Discord — skip direct channel messages (private)
-    const webhookUrl = process.env.DISCORD_WEBHOOK_COMMUNITY;
-    if (webhookUrl && !flagged && cleanChannel !== 'direct') {
+    // notifyDiscord routes to DISCORD_WEBHOOK_COMMUNITY ?? DISCORD_INTERN
+    if (!flagged && cleanChannel !== 'direct') {
       const trackEmoji  = (challenger?.track || staffUser?.track_scope) === 'marketing' ? '📣' : '💻';
-      const authorLabel = authorType === 'staff' ? `${staffUser.name} · Staff` : challenger?.handle;
+      const authorLabel = authorType === 'staff' ? staffUser.name + ' · Staff' : challenger?.handle;
       sideEffects.push(
-        fetch(webhookUrl, {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            embeds: [{
-              title:       `${trackEmoji} New ${post_type} in Community`,
-              description: cleanContent.slice(0, 300),
-              color:       authorType === 'staff' ? 0x059669 : 0x2563eb,
-              footer:      { text: `${authorLabel} · ${resolvedCohort}` },
-              timestamp:   new Date().toISOString(),
-            }],
-          }),
+        notifyDiscord('', 'community_post', {
+          title:       trackEmoji + ' New ' + post_type + ' in Community',
+          description: cleanContent.slice(0, 300),
+          color:       authorType === 'staff' ? DC.green : DC.intern,
+          footer:      (authorLabel ?? '') + ' · ' + resolvedCohort,
+          timestamp:   true,
         }).catch(() => {})
       );
     }

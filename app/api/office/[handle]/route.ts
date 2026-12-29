@@ -208,7 +208,7 @@ export async function GET(
     const track      = c.track === 'marketing' ? '📣 Marketing' : '💻 Dev';
     const doorbellEmoji = visitorType === 'owner'
       ? '🏠' : visitorType === 'challenger' ? '👀' : '🔔';
-    notifyDiscord('', 'internship', {
+    notifyDiscord('', 'intern_visit', {
       title:  `${doorbellEmoji} Office ${visitorType === 'owner' ? 'Owner Online' : 'Visit'} — ${c.handle}`,
       color:  DC.intern,
       fields: [

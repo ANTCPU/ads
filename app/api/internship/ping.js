@@ -38,12 +38,16 @@ export default async function handler(req, res) {
     `⏱ ${timestamp ? new Date(timestamp).toUTCString() : '—'}`
   ].filter(Boolean).join('\n');
 
-  // ── Send to Discord ─────────────────────────
+  // ── Send to Discord via /api/discord-notify ────
+  // .js file cannot import lib/discord.ts directly
   try {
-    await fetch(process.env.DISCORD_INTERN, {
-      method: 'POST',
+    await fetch('https://antcpu-ads.vercel.app/api/discord-notify', {
+      method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: lines })
+      body:    JSON.stringify({
+        content: lines,
+        event:   'intern_registered',
+      })
     });
   } catch(e) {
     console.warn('Discord ping failed:', e);
